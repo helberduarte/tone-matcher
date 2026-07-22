@@ -1,0 +1,9 @@
+# Curva de referência aproximada — Dual Rect (Mesa Boogie Dual Rectifier)
+# STATUS: estimado a partir de conhecimento de domínio, NÃO medido.
+# TODO: refinar com captura real quando disponível.
+amp_id: dual_rect
+band_energy_ratio:
+  bass: 0.35
+  mid: 0.15
+  presence: 0.30
+  brilliance: 0.20

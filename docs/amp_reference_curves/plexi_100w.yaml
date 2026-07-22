@@ -1,0 +1,9 @@
+# Curva de referência aproximada — Plexi 100W (Marshall JTM45/100)
+# STATUS: estimado a partir de conhecimento de domínio, NÃO medido.
+# TODO: refinar com captura real quando disponível.
+amp_id: plexi_100w
+band_energy_ratio:
+  bass: 0.20
+  mid: 0.45
+  presence: 0.25
+  brilliance: 0.10

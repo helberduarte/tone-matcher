@@ -59,3 +59,29 @@ class AudioFeatures(BaseModel):
     attack_ms: float
     sustain_decay_s: float
     reverb_tail_s: float
+
+
+class AmpMatch(BaseModel):
+    """Resultado do matching espectral fino — só para a NUX MG-30."""
+
+    model_config = ConfigDict(frozen=True)
+
+    amp_id: str
+    confidence_score: float
+    warning: str | None = None
+
+
+class StyleMatch(BaseModel):
+    """Resultado da classificação macro de estilo — só para a M-VAVE Tank-B.
+
+    Nunca tenta reproduzir uma curva espectral fina; o hardware (9 slots
+    fixos, EQ de 3 bandas em 0-100%) não tem resolução para isso.
+    """
+
+    model_config = ConfigDict(frozen=True)
+
+    style: str
+    slot: int
+    eq_percent: dict[str, int]
+    confidence_score: float
+    warning: str | None = None

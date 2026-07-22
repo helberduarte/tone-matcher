@@ -1,0 +1,11 @@
+# Curva de referência aproximada — Jazz Clean (Roland JC-120)
+# STATUS: estimado a partir de conhecimento de domínio sobre o timbre
+# característico do amp, NÃO medido a partir de uma captura real.
+# TODO: refinar com captura real (DI + amp real ou IR de referência) quando
+# disponível — ver docs/hardware_specs/ir_sources.yaml.
+amp_id: jazz_clean
+band_energy_ratio:
+  bass: 0.22
+  mid: 0.30
+  presence: 0.28
+  brilliance: 0.20
