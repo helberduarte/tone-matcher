@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from enum import Enum
+from pathlib import Path
 
 from pydantic import BaseModel, ConfigDict
 
@@ -32,3 +33,16 @@ class RouteDecision(BaseModel):
     route: InputRoute
     source: str
     warning: str | None = None
+
+
+class SeparationMode(str, Enum):
+    STANDARD = "standard"
+    ECONOMIC = "economic"
+
+
+class StemSeparationResult(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
+    stems: dict[str, Path]
+    mode: SeparationMode
+    hardware_status: HardwareStatus
