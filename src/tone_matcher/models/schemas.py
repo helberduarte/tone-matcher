@@ -85,3 +85,22 @@ class StyleMatch(BaseModel):
     eq_percent: dict[str, int]
     confidence_score: float
     warning: str | None = None
+
+
+class PedalBlock(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
+    block_id: str
+    enabled: bool
+    params: dict[str, float | int | str]
+
+
+class PedalPatch(BaseModel):
+    """Parametrização final de uma pedaleira — saída de mapping/*.py."""
+
+    model_config = ConfigDict(frozen=True)
+
+    device: str
+    blocks: tuple[PedalBlock, ...]
+    confidence_score: float
+    warning: str | None = None
