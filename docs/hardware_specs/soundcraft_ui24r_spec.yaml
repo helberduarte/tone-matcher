@@ -1,0 +1,54 @@
+# Soundcraft Ui24R — nó central de mixagem (4ª vertical)
+#
+# REGRA DE SEGURANÇA INEGOCIÁVEL: nenhum código deste projeto gera, edita ou
+# envia arquivos .show/.snapshot binários/proprietários da Ui24R. Esse
+# formato é fechado (Harman) e um arquivo malformado pode travar a mesa em
+# ambiente ao vivo. As únicas saídas permitidas são:
+#   (a) relatório em Markdown para o usuário aplicar manualmente (v1);
+#   (b) cliente WebSocket experimental/opt-in de controle ao vivo (futuro,
+#       sem sprint numerado — ver seção websocket_live_control abaixo).
+#
+# Consumido por src/mixing_engine/*.py. Nunca hardcode estes valores no
+# Python — sempre carregue este YAML.
+
+device: "Soundcraft Ui24R"
+status: "faixas de fader estimadas — a confirmar pelo usuário contra a mesa real"
+output_kind: "relatório Markdown (v1) — nunca escrita automática de arquivo de cena"
+
+# ---------------------------------------------------------------------------
+# Fader
+# ---------------------------------------------------------------------------
+fader:
+  range_db: { min: null, max: 10 }   # "-inf" a +10 dB — padrão de mercado em mesas digitais, a confirmar
+  unity_db: 0
+
+# ---------------------------------------------------------------------------
+# Compressão de canal (sugestão, não escrita automática)
+# ---------------------------------------------------------------------------
+channel_compression:
+  threshold_db: { range: [-40, 0] }
+  ratio: { range: [1, 10] }   # ex.: 1:1 (sem compressão) até 10:1 (limitação agressiva)
+
+# ---------------------------------------------------------------------------
+# Aux sends (buses de efeito internos da mesa)
+# ---------------------------------------------------------------------------
+aux_sends:
+  reverb_bus: { send_pct: { range: [0, 100] } }
+  delay_bus:  { send_pct: { range: [0, 100] } }
+
+# ---------------------------------------------------------------------------
+# Referência de gain-staging (ver mixing_engine/gain_staging.py)
+# ---------------------------------------------------------------------------
+gain_staging:
+  loudness_metric: "RMS integrado por stem (via librosa) — LUFS completo fica como TODO futuro"
+  reference_channel: "configurável em config.json — tipicamente o stem mais alto da mixagem original"
+  formula: "fader_db_sugerido = referencia_db - stem_db, sujeito ao range de fader acima"
+
+# ---------------------------------------------------------------------------
+# Controle ao vivo via WebSocket — EXPERIMENTAL / OPT-IN / SEM SPRINT NUMERADO
+# ---------------------------------------------------------------------------
+websocket_live_control:
+  status: "documentado, não implementado — decisão do usuário em 2026-07-22"
+  protocol_note: "Protocolo reverso-comunitário, não documentado oficialmente pela Harman/Soundcraft. Usar por conta e risco."
+  trigger_policy: "Nunca acionado automaticamente pelo pipeline de extração do YouTube — sempre disparo manual explícito do usuário."
+  scope_v1: false

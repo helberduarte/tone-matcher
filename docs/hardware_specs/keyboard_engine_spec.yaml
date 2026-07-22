@@ -6,6 +6,15 @@
 # Audio Evolution Mobile não expõe API de preset. O "produto" deste módulo
 # é uma RECOMENDAÇÃO: qual arquivo .sf2 + preset usar, e um guia de efeitos.
 #
+# REVISADO em 2026-07-22: a abordagem original (renderizar cada preset via
+# FluidSynth e analisar espectralmente, igual ao amp_matcher) foi abandonada.
+# Motivo: um .sf2 não é áudio pronto — teria que sintetizar nota a nota cada
+# um dos presets da biblioteca inteira antes de comparar, o que é um gargalo
+# de processamento/armazenamento para bibliotecas grandes. A v1 usa
+# indexação SEMÂNTICA/TEXTUAL: só metadados via sf2utils (sem sintetizar
+# áudio), cruzados por similaridade de texto com uma descrição do timbre-alvo
+# derivada das features DSP do áudio isolado. Ver seção `semantic_matching`.
+#
 # Consumido por src/keyboard_engine/{indexing,matching,mapping}/.
 # Nunca hardcode estes valores no Python — sempre carregue este YAML.
 
@@ -16,53 +25,55 @@ ecosystem:
   output_kind: "recomendação (arquivo .sf2 + preset) + guia de efeitos — não escreve em hardware/app"
 
 # ---------------------------------------------------------------------------
-# Índice de SoundFonts — schema do SQLite local
+# Índice de SoundFonts — apenas metadados (sf2_indexer.py)
 # ---------------------------------------------------------------------------
 soundfont_index:
   storage_path: "outputs/soundfont_index/index.sqlite3"
   incremental: true
-  change_detection: "sha1 do arquivo .sf2 — pula re-renderização se inalterado"
+  change_detection: "sha1 do arquivo .sf2 — pula re-indexação se inalterado"
+  indexing_method: "sf2utils — leitura de header/preset, sem síntese de áudio"
   schema:
-    sf2_path:               "TEXT — caminho absoluto do arquivo .sf2"
-    file_hash:               "TEXT — sha1 do arquivo"
-    bank:                    "INTEGER — banco MIDI do preset"
-    program:                 "INTEGER — número do programa MIDI"
-    preset_name:             "TEXT — nome do preset, extraído via sf2utils"
-    brightness_centroid_hz:  "REAL — centróide espectral da nota de sonda"
-    attack_ms:               "REAL — tempo até o pico de amplitude"
-    sustain_decay_s:         "REAL — tempo de decaimento do envelope RMS pós note-off"
-    envelope_bands_json:     "TEXT — 14 bandas log-espaçadas (mesma escala do amp_matcher), serializadas"
-    indexed_at:              "TEXT — ISO8601"
+    sf2_path:     "TEXT — caminho absoluto do arquivo .sf2"
+    file_hash:    "TEXT — sha1 do arquivo"
+    bank:         "INTEGER — banco MIDI do preset"
+    program:      "INTEGER — número do programa MIDI"
+    preset_name:  "TEXT — nome do preset, extraído via sf2utils"
+    indexed_at:   "TEXT — ISO8601"
 
 # ---------------------------------------------------------------------------
-# Renderização de sonda (probe) para extrair a assinatura sonora de um preset
+# Matching semântico (v1) — audio_tagger.py + semantic_matcher.py
 # ---------------------------------------------------------------------------
-render_settings:
-  engine: "FluidSynth via pyfluidsynth"
-  requires_system_library: "libfluidsynth (instalação de sistema — não é pacote pip puro)"
-  probe_note_midi: 60        # C4
-  probe_velocity: 100
-  probe_duration_s: 2.0
-  release_tail_s: 1.5
-  sample_rate_hz: 44100
-
-# ---------------------------------------------------------------------------
-# Matching engine
-# ---------------------------------------------------------------------------
-matching:
-  prefilter:
-    brightness_tolerance_pct: 20
-    attack_tolerance_pct: 30
-    notes: "Reduz o universo de milhares de presets a dezenas antes do ranking fino — evita custo de comparar contra o índice inteiro."
-  ranking:
-    method: "distância cosseno ponderada sobre envelope_bands_json + brightness + attack + sustain"
+semantic_matching:
+  step_1_audio_tagging:
+    module: "keyboard_engine/matching/audio_tagger.py"
+    method: "regras determinísticas sobre AudioFeatures já extraídas (dsp/feature_extraction.py) — sem chamada a LLM externo"
+    inputs: ["brightness_centroid", "attack_ms", "sustain_decay_s", "envelope_bands"]
+    output: "descrição textual curta do timbre-alvo (ex.: 'electric piano brilhante, ataque rápido, sustain curto')"
+    tag_buckets:
+      brightness: ["escuro", "neutro", "brilhante"]
+      attack:     ["lento", "médio", "rápido"]
+      sustain:    ["curto", "médio", "longo/pad"]
+  step_2_text_similarity:
+    module: "keyboard_engine/matching/semantic_matcher.py"
+    method: "similaridade de texto (rapidfuzz fuzzy matching, ou TF-IDF simples) entre a descrição gerada e preset_name indexado"
     confidence_threshold: 0.6   # mesmo padrão de amp_matcher.py — nunca falha silenciosamente
-  output_top_n: 3
+    output_top_n: 3
+  dependency_change:
+    removed: "pyfluidsynth / libfluidsynth — não é mais obrigatório na v1"
+    added: "rapidfuzz — leve, sem binário externo de sistema"
+    note: "pyfluidsynth fica documentado como opção futura opcional (matching fino áudio-contra-áudio), não implementada"
 
 # ---------------------------------------------------------------------------
 # Roteamento de instrumento — extensão do input_router.py
 # ---------------------------------------------------------------------------
 instrument_routing:
   guitar:   "mapping/nux_mg30_mapper.py"
-  bass:     "mapping/mvave_tankb_mapper.py"
-  keyboard: "keyboard_engine/matching/soundfont_matcher.py + keyboard_engine/mapping/audio_evolution_mapper.py"
+  bass:     "mapping/mvave_tankb_mapper.py (via matching/style_classifier.py — classificação, não espectral fino)"
+  keyboard: "keyboard_engine/matching/semantic_matcher.py + keyboard_engine/mapping/audio_evolution_mapper.py"
+
+# ---------------------------------------------------------------------------
+# TODO futuro (não implementado na v1)
+# ---------------------------------------------------------------------------
+future_audio_based_matching:
+  status: "não implementado — mantido como referência caso a indexação semântica se mostre insuficiente"
+  would_require: "pyfluidsynth + libfluidsynth (instalação de sistema), renderização de nota de sonda por preset, extração espectral via librosa"

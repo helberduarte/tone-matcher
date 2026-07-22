@@ -1,0 +1,22 @@
+{
+  "soundcraft_ui24r": {
+    "input_list": {
+      "status": "TODO — exemplo ilustrativo, usuário confirma o mapeamento real depois",
+      "channels": {
+        "1-2": "Teclado (estéreo)",
+        "3": "Baixo",
+        "4": "Guitarra"
+      }
+    },
+    "fader_range_db": {
+      "min": null,
+      "max": 10,
+      "unity": 0,
+      "status": "estimado — a confirmar"
+    }
+  },
+  "pedalboards": {
+    "guitar": "NUX MG-30 (fw 4.0.3)",
+    "bass": "M-VAVE Tank-B"
+  }
+}

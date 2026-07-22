@@ -2,34 +2,39 @@
 
 ## Escopo
 
-Workstation inteligente de timbres multi-instrumento. O sistema recebe um áudio (multitrack, arquivo isolado ou link do YouTube), analisa o timbre real do instrumento e devolve a parametrização (ou recomendação) para três verticais:
+Workstation inteligente de timbres multi-instrumento, projetada sob uma filosofia de **design defensivo**: cada vertical é limitada deliberadamente pela capacidade real do hardware/software de destino, nunca por uma promessa de precisão que o destino não consegue reproduzir. O sistema recebe um áudio (multitrack, arquivo isolado ou link do YouTube) e devolve, numa única rodada, o pacote completo para 4 verticais:
 
-- **NUX MG-30** (guitarra) — firmware v4.0.3, tela própria. Parametrização automática de blocos físicos.
-- **M-VAVE Tank-B** (baixo) — sem tela própria; controlada pelo app M-EFCS. Parametrização automática, guiada via tela virtual do app (não há hardware para escrever).
-- **Teclado/Synth** — ecossistema híbrido: Roland XPS-10 (controlador MIDI, sem parametrização automática) + Audio Evolution Mobile (host, sem API de preset) + biblioteca local de arquivos SoundFont `.sf2`. Aqui **não há simulação de pedal**: o sistema faz uma varredura de similaridade espectral na biblioteca `.sf2` do usuário e recomenda arquivo + preset, mais um guia de efeitos de ambiência (reverb/delay/filtro) para o usuário aplicar manualmente no app. Ver [`keyboard_engine_spec.yaml`](docs/hardware_specs/keyboard_engine_spec.yaml) e [`audio_evolution_effects.yaml`](docs/hardware_specs/audio_evolution_effects.yaml) (este último com ranges estimados, a confirmar pelo usuário).
+- **NUX MG-30** (guitarra) — firmware v4.0.3, tela própria. Único destino com resolução suficiente para correspondência espectral fina (34 amps, EQ paramétrico) — usa `matching/amp_matcher.py` (distância espectral).
+- **M-VAVE Tank-B** (baixo) — sem tela própria, 9 slots fixos de preamp, EQ de 3 bandas em 0–100%. **Não** tenta replicar curva espectral fina — usa `matching/style_classifier.py` (classificação macro por estilo, ver seção abaixo). Resultado é uma aproximação comercial, nunca um clone.
+- **Teclado/Synth** — Roland XPS-10 (controlador MIDI, sem parametrização automática) + Audio Evolution Mobile (host, sem API de preset) + biblioteca local de `.sf2`. Indexação **semântica/textual** dos nomes de preset (não sintetiza áudio de cada preset) — ver seção abaixo. Saída: recomendação de arquivo+preset, mais guia de efeitos de ambiência.
+- **Soundcraft Ui24R** (mixagem) — nó central de saída. Sugere fader (dB), compressão de canal e envio de aux (reverb/delay da mesa) por instrumento. **Nunca gera/edita arquivos `.show`/`.snapshot`** — ver regra de segurança abaixo.
 
-### Pipeline híbrido de stems (decisão de arquitetura central)
+### Pipeline híbrido de stems (decisão de arquitetura central — vale para os 3 instrumentos)
 
-- **Via LOCAL (automática, grátis)**: link do YouTube ou áudio completo → `yt-dlp` → HTDemucs v4 (Meta) local, isola `bass`/`other`.
-- **Via MANUAL (Moises)**: usuário arrasta um stem já isolado pelo app Moises (assinatura pessoal) para `inputs/stems_manuais/{guitarra,baixo}/` → pula demixing, vai direto para DSP.
-- `input_router.py` é o único módulo que conhece as duas vias. Todo o resto do pipeline (DSP, matching, mapping) é agnóstico à origem do stem.
+- **Via LOCAL (automática, grátis)**: link do YouTube ou áudio completo → `yt-dlp` → HTDemucs v4 (Meta) local, isola `bass`/`other`/etc.
+- **Via MANUAL (Moises)**: usuário arrasta um stem já isolado pelo app Moises (assinatura pessoal) para `inputs/stems_manuais/{guitarra,baixo,teclado}/` → pula demixing, vai direto para DSP.
+- `input_router.py` é o único módulo que conhece as duas vias, e roteia entre os 3 instrumentos a partir do mesmo ponto de entrada — não há três pipelines de roteamento separados.
+- **Checagem de hardware obrigatória antes do Demucs**: `pipeline/hardware_check.py` verifica `torch.cuda.is_available()` antes de qualquer separação local. Sem GPU, o HTDemucs pode levar 15–30min por música em CPU — o sistema **avisa explicitamente** e sugere a via MANUAL (Moises) para aquela sessão, em vez de rodar silenciosamente por meia hora. Se o usuário insistir, roda em "modo econômico" (segmentação mais rápida, qualidade ligeiramente menor).
 
 ### Fontes de hardware (fonte de verdade, nunca hardcode no Python)
 
 - [`docs/hardware_specs/nux_mg30_blocks.yaml`](docs/hardware_specs/nux_mg30_blocks.yaml) — 11 blocos móveis, 34 amps, EFX, IR, CMP, MOD, EQ, DLY, RVB, WAH, GATE. Firmware v4.0.3.
-- [`docs/hardware_specs/mvave_tankb_blocks.yaml`](docs/hardware_specs/mvave_tankb_blocks.yaml) — cadeia fixa de 7 blocos, 9 slots de preamp, 9 slots de IR cab, tudo em escala 0–100%.
-- [`docs/hardware_specs/ir_sources.yaml`](docs/hardware_specs/ir_sources.yaml) — biblioteca externa de IRs/presets comprados pelo usuário, sincronizada localmente via Google Drive Desktop (`local_path` ainda pendente — usuário vai estruturar a pasta antes de informar o caminho). **Decisão importante**: o pipeline nunca fala com a API do Google Drive — trata a pasta sincronizada como filesystem local comum.
-- [`docs/hardware_specs/keyboard_engine_spec.yaml`](docs/hardware_specs/keyboard_engine_spec.yaml) — schema do índice SQLite de SoundFonts, parâmetros de renderização de sonda (FluidSynth) e regras do matching engine de teclado.
+- [`docs/hardware_specs/mvave_tankb_blocks.yaml`](docs/hardware_specs/mvave_tankb_blocks.yaml) — cadeia fixa de 7 blocos, 9 slots de preamp (8 auto-selecionáveis + 1 custom do usuário), 9 slots de IR cab, tudo em escala 0–100%.
+- [`docs/hardware_specs/ir_sources.yaml`](docs/hardware_specs/ir_sources.yaml) — biblioteca externa de IRs/presets comprados pelo usuário, sincronizada localmente via Google Drive Desktop (`local_path` ainda pendente). Pipeline nunca fala com a API do Google Drive — trata como filesystem local comum.
+- [`docs/hardware_specs/keyboard_engine_spec.yaml`](docs/hardware_specs/keyboard_engine_spec.yaml) — schema do índice SQLite (metadados, não áudio) e regras do matching semântico. **Revisado em 2026-07-22**: abandona a abordagem de renderização via FluidSynth por gargalo de processamento; ver seção "keyboard_engine" abaixo.
 - [`docs/hardware_specs/audio_evolution_effects.yaml`](docs/hardware_specs/audio_evolution_effects.yaml) — ranges de reverb/delay/filtro do Audio Evolution Mobile. **Marcado como estimado** — confirmar contra o app real antes de v1.
+- [`docs/hardware_specs/soundcraft_ui24r_spec.yaml`](docs/hardware_specs/soundcraft_ui24r_spec.yaml) — faixa de fader (dB, estimada), estrutura de compressão/aux, e a regra de segurança da mesa.
+- [`config.json`](config.json) — `input_list` real da Ui24R (**TODO pendente** — o mapeamento atual é só um exemplo ilustrativo do usuário, não confirmado) e propriedades das pedaleiras.
 
 ## Comandos
 
 ```bash
 pip install -e ".[dev]"
 
-# Executar o pipeline
+# Executar o pipeline (unificado — mesmo entrypoint para os 3 instrumentos)
 python -m tone_matcher.cli --youtube <url> --instrument guitar
 python -m tone_matcher.cli --input inputs/stems_manuais/baixo/faixa.wav --instrument bass
+python -m tone_matcher.cli --input inputs/stems_manuais/teclado/faixa.wav --instrument keyboard
 
 # Testes (meta de cobertura: 80%+)
 pytest -v --cov=src/tone_matcher --cov-report=term-missing
@@ -41,51 +46,76 @@ mypy src/
 
 ## Guias de codificação (específicos deste repo)
 
-- **Imutabilidade**: `AudioFeatures`, `AmpMatch` e `PedalPatch` (em `models/schemas.py`) são `pydantic` imutáveis. Nunca mutar — sempre retornar uma nova instância.
-- **Ranges de hardware nunca hardcoded**: qualquer `*_mapper.py` carrega os ranges/modelos dos YAMLs em `docs/hardware_specs/`, nunca embutidos no código Python.
+- **Imutabilidade**: `AudioFeatures`, `AmpMatch`, `StyleMatch`, `KeyboardPatchMatch`, `PedalPatch`, `MixingReport` (pydantic) são sempre imutáveis. Nunca mutar — sempre retornar uma nova instância.
+- **Ranges de hardware nunca hardcoded**: qualquer `*_mapper.py`/`mixing_engine/*.py` carrega ranges/modelos dos YAMLs em `docs/hardware_specs/`, nunca embutidos no código Python.
 - **Isolamento de dependências externas**: `pipeline/demucs_separator.py` e `pipeline/youtube_downloader.py` são os únicos pontos que conhecem Demucs/yt-dlp. `dsp/`, `matching/` e `mapping/` nunca importam essas libs diretamente.
-- **Confiança de matching nunca falha silenciosamente**: se `amp_matcher.py` retornar `confidence_score` abaixo do limiar (padrão 0.6), o `PedalPatch` deve marcar isso explicitamente (`amp_match_confidence: baixa`), nunca omitir.
+- **Confiança de matching nunca falha silenciosamente**: se qualquer matcher (`amp_matcher.py`, `style_classifier.py`, `semantic_matcher.py`) retornar confiança abaixo do limiar (padrão 0.6), a saída marca isso explicitamente (`confidence: baixa`), nunca omite.
 - **Validação de áudio na entrada**: sempre validar sample rate/canais/shape ao ler um stem em `dsp/feature_extraction.py` — é a fronteira do sistema com dados externos.
 - **TDD obrigatório**: cada módulo novo entra com teste primeiro (RED → GREEN → REFACTOR). Cobertura mínima 80%.
 - **`youtube_downloader.py` exige `security-reviewer`** antes de qualquer commit final, por lidar com URL externa.
+- **Tank-B nunca tenta correspondência espectral fina**: `style_classifier.py` é uma árvore de decisão de classificação macro (8 categorias de estilo → 1 dos 9 slots), não uma distância espectral contra curva de referência. O hardware não tem resolução para justificar a segunda abordagem.
+- **`keyboard_engine` nunca sintetiza áudio de presets `.sf2`**: `sf2_indexer.py` lê só metadados (via `sf2utils`). O matching é semântico/textual (`audio_tagger.py` + `semantic_matcher.py`), não áudio-contra-áudio. A dependência `pyfluidsynth`/`libfluidsynth` fica opcional (extra `audio-based-sf2-matching`), não obrigatória.
+- **`mixing_engine` nunca gera/edita arquivos `.show`/`.snapshot` da Ui24R** — formato proprietário fechado da Harman; um arquivo malformado pode travar a mesa em ambiente ao vivo. A única saída v1 é um relatório Markdown (`report_generator.py`). O cliente WebSocket de controle ao vivo é experimental/opt-in, documentado mas não implementado, e nunca deve ser acionado automaticamente pelo pipeline — sempre disparo manual do usuário.
 
-## Arquitetura — visão geral
+## Arquitetura — visão unificada
 
-Guitarra/baixo:
 ```
-input_router → (demucs_separator | stem manual) → dsp/* → matching/amp_matcher
-             → mapping/{nux_mg30,mvave_tankb}_mapper → outputs/patches/<sessao>.json
+                         ┌─ hardware_check.py (GPU/CUDA?) ─┐
+[YouTube | upload | stem manual] → input_router.py ────────┴──► (demucs_separator | stem manual)
+                                                                          │
+                                                            dsp/feature_extraction.py
+                                                            dsp/dynamics_analysis.py
+                                                            dsp/eq_analysis.py
+                                                            dsp/spatial_analysis.py
+                                                                          │
+                                                     AudioFeatures (imutável, compartilhado)
+                                                                          │
+                ┌──────────────────┬──────────────────────┬──────────────┴───────────────┐
+                ▼                  ▼                      ▼                              ▼
+     matching/amp_matcher   matching/style_classifier   keyboard_engine/matching/*    mixing_engine/*
+     (guitarra, espectral)  (baixo, classificação)      (teclado, semântico)          (Ui24R, todos os stems)
+                │                  │                      │                              │
+     mapping/nux_mg30_mapper  mapping/mvave_tankb_mapper  keyboard_engine/mapping/     report_generator.py
+                │                  │                 audio_evolution_mapper.py            │
+                ▼                  ▼                      ▼                              ▼
+   outputs/patches/*.json (guitarra, baixo, teclado)                        outputs/mixing_reports/*.md
 ```
 
-Teclado/synth (módulo `src/keyboard_engine/`, paralelo e independente de `dsp/` e `matching/` do pipeline de guitarra/baixo — reaproveita apenas as mesmas primitivas de extração espectral):
-```
-inputs/soundfonts_library/*.sf2 → indexing/sf2_indexer.py (+ sf2_feature_extractor.py)
-    → outputs/soundfont_index/index.sqlite3
-
-input_router → (demucs_separator | stem manual) → dsp/feature_extraction.py
-    → matching/soundfont_matcher.py (consulta o índice SQLite)
-    → mapping/audio_evolution_mapper.py → outputs/patches/keyboard/<sessao>.json
-```
-
-Detalhes completos do fluxo, tabela de mapeamento DSP→hardware e heurística do matching engine: ver histórico de planejamento do projeto (plano de arquitetura aprovado em 2026-07-22; extensão do módulo de teclado em 2026-07-22).
-
-## Como adicionar uma nova pedaleira no futuro
-
-1. Criar `docs/hardware_specs/<nova_pedaleira>_blocks.yaml` seguindo a mesma estrutura (`signal_chain`, modelos por bloco, `*_params` com `range`).
-2. Implementar `mapping/<nova_pedaleira>_mapper.py` herdando de `mapping/base_mapper.py`.
-3. Nenhuma mudança necessária em `dsp/` ou `matching/` — eles são agnósticos ao hardware de destino.
+`src/keyboard_engine/` e `src/mixing_engine/` são módulos paralelos e independentes de `src/tone_matcher/dsp` e `matching` — reaproveitam apenas as mesmas primitivas de extração de features (`AudioFeatures`), nunca duplicam lógica de DSP.
 
 ## keyboard_engine — notas importantes
 
-- **Pré-requisito de sistema**: `pyfluidsynth` precisa da lib `libfluidsynth` instalada no SO — não é resolvido só com `pip install`. Documentar isso no setup local antes do Sprint de indexação.
-- **Indexação é incremental**: `sf2_indexer.py` sempre compara `file_hash` (sha1) antes de re-renderizar um preset — renderizar milhares de presets do zero a cada execução é caro e desnecessário.
-- **Pré-filtro antes do ranking fino**: `soundfont_matcher.py` nunca compara o alvo contra o índice inteiro — sempre filtra por brilho/ataque primeiro (ver `matching.prefilter` em `keyboard_engine_spec.yaml`).
+- **Indexação é só metadados**: `sf2_indexer.py` usa `sf2utils` para ler banco/programa/nome de preset — nunca sintetiza áudio. Incremental via `file_hash` (sha1).
+- **Matching é semântico, não espectral**: `audio_tagger.py` deriva uma descrição textual do timbre-alvo a partir de `AudioFeatures` (regras determinísticas de bucket, sem LLM externo); `semantic_matcher.py` compara essa descrição contra `preset_name` via similaridade de texto (`rapidfuzz`).
 - **`audio_evolution_effects.yaml` tem ranges estimados**, não confirmados contra o app real — não tratar como fonte definitiva até o usuário validar.
-- **Nunca escreve automaticamente** em Audio Evolution Mobile nem no Roland XPS-10 — a saída é sempre uma recomendação para o usuário aplicar manualmente (mesmo princípio de "guia" já usado para a Tank-B).
+- **Nunca escreve automaticamente** em Audio Evolution Mobile nem no Roland XPS-10 — saída é sempre recomendação manual.
+
+## matching/style_classifier.py (Tank-B) — notas importantes
+
+- Classifica o stem de baixo em 1 de 8 categorias de estilo (mapeadas 1:1 aos slots auto-selecionáveis da Tank-B: clean, vintage tube, modern slap, rock classic, overdrive, distortion, fuzz, synth). O slot 9 (`custom_user`) nunca é escolhido automaticamente.
+- EQ resultante é grosseiro e quantizado em degraus de 10% — nunca uma curva fina.
+- Expectativa documentada para o usuário: **aproximação comercial, não clone**.
+
+## mixing_engine — notas importantes
+
+- **Regra inegociável**: nunca gerar, editar ou enviar arquivo `.show`/`.snapshot` binário/proprietário da Ui24R.
+- `gain_staging.py`: `fader_db_sugerido = referencia_db - stem_db` (loudness relativo via RMS/librosa), sujeito ao range de `docs/hardware_specs/soundcraft_ui24r_spec.yaml`.
+- `channel_compression.py` e `aux_send_estimator.py` reaproveitam `dsp/dynamics_analysis.py` e `dsp/spatial_analysis.py` já existentes — nunca duplicam extração de features.
+- `report_generator.py` é a única saída v1 (Markdown, `outputs/mixing_reports/<sessao>.md`).
+- `websocket_client.py` é **experimental/opt-in, sem sprint numerado** — protocolo reverso-comunitário não documentado oficialmente pela Harman. Nunca acionado automaticamente.
+- `config.json.soundcraft_ui24r.input_list` está com `status: TODO` — o mapeamento de canais atual é ilustrativo, não confirmado pelo usuário.
+
+## Como adicionar uma nova pedaleira/dispositivo no futuro
+
+1. Criar `docs/hardware_specs/<novo_dispositivo>_spec.yaml` seguindo a mesma estrutura (ranges sempre com `range`/`status`, nunca hardcoded).
+2. Implementar o mapper/matcher correspondente, herdando de `mapping/base_mapper.py` quando aplicável.
+3. Decidir explicitamente o nível de precisão do matching **antes de codificar**, com base na resolução real do hardware — não assumir que "mais IA" resolve limitação física (ver decisão da Tank-B acima).
+4. Nenhuma mudança necessária em `dsp/` — todos os módulos consomem `AudioFeatures` do mesmo jeito.
 
 ## Estado do projeto
 
-- **Sprint atual**: Sprint 0 concluído (scaffold do repositório, incluindo o 3º módulo `keyboard_engine`). Próximo: Sprint 1 — vias de entrada híbridas (`input_router.py`, `stem_watcher.py`, `youtube_downloader.py`).
-- Bases de dados de hardware (NUX MG-30 v4.0.3, Tank-B, e specs do keyboard_engine/Audio Evolution) já registradas no escopo — não é necessário fazer scraping de manual novamente.
-- Mockup de UI/UX do workspace (estilo AmpliTube + NUX Quicktone, tela por bloco fiel ao hardware) já validado com o usuário como referência visual para o frontend futuro — ainda cobre apenas guitarra/baixo; falta desenhar a experiência de recomendação de SoundFont para o teclado.
-- Sprints de implementação do `keyboard_engine` (indexação, matching, mapping) ainda não numerados formalmente — a incluir na próxima revisão do plano de sprints.
+- **Sprint atual**: Sprint 0 concluído (scaffold do repositório, incluindo os módulos `keyboard_engine` e `mixing_engine`). Próximo: **Sprint 1 — vias de entrada híbridas, unificada para os 3 instrumentos** (`hardware_check.py`, `input_router.py`, `stem_watcher.py`, `youtube_downloader.py`).
+- Roadmap completo revisado em 2026-07-22 (auditoria de viabilidade do usuário): Sprints 0–9 + item futuro sem sprint numerado (WebSocket Ui24R). Ver histórico de planejamento do projeto para o roadmap sprint a sprint.
+- Bases de dados de hardware (NUX MG-30 v4.0.3, Tank-B, keyboard_engine, Audio Evolution, Ui24R) já registradas no escopo.
+- Mockup de UI/UX do workspace (estilo AmpliTube + NUX Quicktone) cobre guitarra/baixo — falta desenhar a experiência de recomendação semântica de SoundFont e do relatório de mixagem.
+- Pendências explícitas aguardando o usuário: caminho local da biblioteca externa de IRs (Google Drive), confirmação dos ranges do Audio Evolution Mobile, confirmação do `input_list` real da Ui24R em `config.json`.

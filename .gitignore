@@ -9,6 +9,7 @@
 /outputs/patches/*
 !/outputs/patches/*/
 /outputs/soundfont_index/*
+/outputs/mixing_reports/*
 !/outputs/**/.gitkeep
 
 # Biblioteca de SoundFonts do usuário — arquivos grandes, nunca versionar
