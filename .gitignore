@@ -1,0 +1,34 @@
+# Áudio e saídas geradas — nunca versionar
+/inputs/youtube_cache/*
+/inputs/raw_uploads/*
+/inputs/stems_manuais/*/*
+!/inputs/**/.gitkeep
+
+/outputs/stems_demucs/*
+/outputs/analysis/*
+/outputs/patches/*
+!/outputs/**/.gitkeep
+
+# Modelos baixados (Demucs, etc.)
+/models/
+*.pt
+*.ckpt
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+htmlcov/
+.coverage
+
+# Ambiente
+.env
+
+# SO / editor
+.DS_Store
+Thumbs.db
+.vscode/

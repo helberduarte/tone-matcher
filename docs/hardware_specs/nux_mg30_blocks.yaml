@@ -1,0 +1,367 @@
+# NUX MG-30 — Base de dados oficial de blocos, hardware e ranges
+# Firmware: v4.0.3
+# Fonte: manual oficial (cherubtechnology.com) + telas do dispositivo, transcritas manualmente pelo usuário.
+# Este arquivo é a fonte de verdade consumida por src/tone_matcher/mapping/nux_mg30_mapper.py
+# Nunca hardcode estes valores no Python — sempre carregue este YAML.
+
+device: "NUX MG-30"
+firmware: "4.0.3"
+display: true          # a MG-30 tem tela própria — o app espelha essa tela como guia visual
+param_scale: [0, 100]  # escala padrão de todo parâmetro contínuo, salvo exceção explícita
+
+# ---------------------------------------------------------------------------
+# 1. Roteamento de sinal — 11 blocos móveis (o usuário pode reordenar no
+#    hardware; a ordem abaixo é a ordem de fábrica / mais comum).
+#    Suporta roteamento paralelo pós-EFX (não modelado na v1 do matching).
+# ---------------------------------------------------------------------------
+signal_chain:
+  - WAH
+  - CMP
+  - GATE
+  - EFX
+  - AMP
+  - IR
+  - EQ
+  - S/R      # Send/Return de loop externo
+  - MOD
+  - DLY
+  - RVB
+
+block_colors:      # cor de identificação de cada bloco na tela do hardware / app
+  WAH:  "#e94b9c"
+  GATE: "#c7d94b"
+  CMP:  "#e0c93f"
+  EFX:  "#e8822c"
+  AMP:  "#e5473f"
+  IR:   "#3f8fe0"
+  EQ:   "#4fbf5c"
+  S/R:  "#6fdede"
+  MOD:  "#3f6fe0"
+  DLY:  "#4fbf7a"
+  RVB:  "#a04fe0"
+
+# ---------------------------------------------------------------------------
+# 2. Amplificadores (AMP) — 34 modelos totais
+# ---------------------------------------------------------------------------
+amp_models:
+  guitar_clean_crunch:
+    - id: jazz_clean
+      name: "Jazz Clean"
+      based_on: "Roland JC-120"
+    - id: deluxe_rvb
+      name: "Deluxe Rvb"
+      based_on: "Fender Deluxe Reverb"
+    - id: f_princeton
+      name: "F Princeton"
+      based_on: "Fender Princeton Reverb"
+    - id: bass_mate
+      name: "Bass Mate"
+      based_on: "Fender Bassman"
+    - id: tweedy
+      name: "Tweedy"
+      based_on: "Fender Tweed Deluxe"
+    - id: twin_rvb
+      name: "Twin Rvb"
+      based_on: "Fender Twin Reverb"
+    - id: hiwire
+      name: "Hiwire"
+      based_on: "Hiwatt DR103"
+    - id: cali_crunch
+      name: "Cali Crunch"
+      based_on: "Mesa Boogie MK 1"
+    - id: class_a_15
+      name: "Class A 15"
+      based_on: "Vox AC15"
+    - id: class_a_30
+      name: "Class A 30"
+      based_on: "Vox AC30"
+  guitar_high_gain_vintage_rock:
+    - id: plexi_100w
+      name: "Plexi 100W"
+      based_on: "Marshall JTM45/100"
+    - id: plexi_45
+      name: "Plexi 45"
+      based_on: "Marshall JTM45"
+    - id: brit_800
+      name: "Brit 800"
+      based_on: "Marshall JCM800"
+    - id: 1987x_50w
+      name: "1987 X 50W"
+      based_on: "Marshall 1987x"
+    - id: slo_100
+      name: "Slo 100"
+      based_on: "Soldano SLO100"
+    - id: fireman
+      name: "Fireman"
+      based_on: "Friedman BE100"
+    - id: dual_rect
+      name: "Dual Rect"
+      based_on: "Mesa Boogie Dual Rectifier"
+    - id: die_vh4
+      name: "Die VH4"
+      based_on: "Diezel VH4"
+    - id: imperial
+      name: "Imperial"
+      based_on: "Tone King Imperial"
+    - id: bogner_uberschall
+      name: "Bogner Uberschall"
+      based_on: "Bogner Uberschall"
+    - id: steel_singer
+      name: "Steel Singer"
+      based_on: "Dumble Steel String Singer"
+    - id: lstar
+      name: "Lstar"
+      based_on: null
+      added_in: "v4"
+  bass_amps:
+    - id: mld_bass
+      name: "MLD Bass"
+      based_on: "Preamp de baixo proprietário NUX"
+    - id: ag_120
+      name: "AG 120"
+      based_on: "Aguilar DB751"
+    - id: amp_svt
+      name: "Amp SVT"
+      based_on: "Ampeg SVT"
+    - id: bass_king
+      name: "Bass King"
+      based_on: "Fender Bassman"
+    - id: darkglass_amp
+      name: "Darkglass Amp"
+      based_on: "Darkglass"
+      added_in: "update"
+    - id: starlifter_amp
+      name: "Starlifter Amp"
+      based_on: null
+      added_in: "update"
+  acoustic_amps:
+    - id: stageman
+      name: "Stageman"
+      based_on: "Amplificador acústico proprietário NUX"
+    - id: rosewood
+      name: "Rosewood"
+      based_on: "Simulação acústica premium"
+
+amp_params:
+  gain:     { range: [0, 100] }
+  master:   { range: [0, 100] }
+  bass:     { range: [0, 100] }
+  mid:      { range: [0, 100] }
+  treble:   { range: [0, 100] }
+  presence: { range: [0, 100] }
+
+# ---------------------------------------------------------------------------
+# 3. Efeitos de drive & pre-gain (EFX)
+# ---------------------------------------------------------------------------
+efx_models:
+  - id: dist_plus
+    name: "Dist+"
+    based_on: "MXR Distortion+"
+  - id: rc_boost
+    name: "RC Boost"
+    based_on: "Xotic RC Booster"
+  - id: ac_boost
+    name: "AC Boost"
+    based_on: "Xotic AC Booster"
+  - id: dist_one
+    name: "Dist One"
+    based_on: "BOSS DS-1"
+  - id: t_scream
+    name: "T Scream"
+    based_on: "Ibanez TS9 / Tube Screamer"
+  - id: blues_drv
+    name: "Blues Drv"
+    based_on: "BOSS BD-2"
+  - id: morning_drv
+    name: "Morning Drv"
+    based_on: "JHS Morning Glory"
+  - id: eat
+    name: "EAT"
+    based_on: "ProCo RAT"
+  - id: red_dirt
+    name: "Red Dirt"
+    based_on: "Keeley Red Dirt"
+  - id: crunch
+    name: "Crunch"
+    based_on: "MI Audio Crunch Box"
+  - id: muff_fuzz
+    name: "Muff Fuzz"
+    based_on: "Electro-Harmonix Big Muff"
+  - id: katana_boost
+    name: "Katana Boost"
+    based_on: "Keeley Katana"
+  - id: red_fuzz
+    name: "Red Fuzz"
+    based_on: "Fuzz Face"
+  - id: touch_wah
+    name: "Touch Wah"
+    based_on: "Envelope Filter"
+  - id: full_od_hp
+    name: "Full-OD HP"
+    based_on: null
+    added_in: "v4"
+  - id: horsemen_od
+    name: "Horsemen Overdrive"
+    based_on: null
+    added_in: "v4"
+
+efx_params:
+  drive:  { range: [0, 100] }
+  level:  { range: [0, 100] }
+  tone:   { range: [0, 100] }
+  volume: { range: [0, 100] }
+  spectrum: { range: [0, 10] }   # parâmetro específico do Nob Odr
+
+# ---------------------------------------------------------------------------
+# 4. Simulação de gabinetes & microfones (IR)
+# ---------------------------------------------------------------------------
+ir_cab:
+  engine: "Solid Studio Tech"
+  resolution_samples: 1024
+  guitar_cabinets: 8
+  mic_models: 8
+  mic_positions: ["Edge", "Center", "Middle"]
+  bass_cab_slots: true
+  acoustic_ir_slots: true
+  third_party_ir_slots:
+    total: 128
+    banks: 32
+    presets_per_bank: 4
+
+# ---------------------------------------------------------------------------
+# 5. Compressores (CMP)
+# ---------------------------------------------------------------------------
+cmp_models:
+  - id: rose
+    name: "Rose"
+    based_on: "Keeley Compressor"
+  - id: k_comp
+    name: "K Comp"
+    based_on: "MXR Dyna Comp"
+  - id: studio_comp
+    name: "Studio Comp"
+    based_on: "Compressor de estúdio de alta fidelidade"
+
+cmp_params:
+  sustain: { range: [0, 100] }
+  level:   { range: [0, 100] }
+
+# ---------------------------------------------------------------------------
+# 6. Modulações (MOD)
+# ---------------------------------------------------------------------------
+mod_models:
+  - id: ce1_ce2
+    name: "CE-1 / CE-2"
+    based_on: "BOSS Chorus"
+  - id: st_chorus
+    name: "ST. Chorus"
+    based_on: "Arion Stereo Chorus"
+  - id: vibrator
+    name: "Vibrator"
+  - id: detune
+    name: "Detune"
+  - id: flanger
+    name: "Flanger"
+  - id: phase_90
+    name: "Phase 90"
+    based_on: "MXR Phase 90"
+  - id: phase_100
+    name: "Phase 100"
+    based_on: "MXR Phase 100"
+  - id: scf
+    name: "S.C.F."
+    based_on: "TC Electronic Stereo Chorus Flanger"
+  - id: u_vibe
+    name: "U-Vibe"
+    based_on: "Univibe"
+  - id: tremolo
+    name: "Tremolo"
+  - id: rotary
+    name: "Rotary"
+  - id: harmonist
+    name: "Harmonist"
+  - id: monoctave
+    name: "Monoctave"
+    based_on: "Sub-oitava digital"
+    added_in: "v4"
+
+mod_params:
+  rate:  { range: [0, 100] }
+  depth: { range: [0, 100] }
+  mix:   { range: [0, 100] }
+
+# ---------------------------------------------------------------------------
+# 7. Equalizadores (EQ)
+# ---------------------------------------------------------------------------
+eq_models:
+  - id: eq_6band
+    name: "6-Band"
+    type: "graphic"
+    bands: 6
+  - id: eq_align
+    name: "Align"
+    type: "graphic"
+    focus: "violão/acústico"
+  - id: eq_10band
+    name: "10-Band"
+    type: "graphic"
+    bands: 10
+  - id: eq_para
+    name: "Para"
+    type: "parametric"
+
+eq_params:
+  band_gain_db: { range: [-12, 12] }   # cada banda gráfica
+  freq_hz:      { range: [20, 20000] } # bandas do paramétrico
+
+# ---------------------------------------------------------------------------
+# 8. Delays (DLY)
+# ---------------------------------------------------------------------------
+dly_models:
+  - { id: analog,     name: "Analog" }
+  - { id: digital,    name: "Digital" }
+  - { id: modulation, name: "Modulation" }
+  - { id: tape,       name: "Tape" }
+  - { id: reverse,    name: "Reverse" }
+  - { id: pan,        name: "Pan" }
+  - { id: duotime,    name: "Duotime" }
+  - { id: phi_delay,  name: "Phi Delay" }
+
+dly_params:
+  time_ms: { range: [1, 2000] }
+  feedback: { range: [0, 100] }
+  mix:      { range: [0, 100] }
+
+# ---------------------------------------------------------------------------
+# 9. Reverbs (RVB)
+# ---------------------------------------------------------------------------
+rvb_models:
+  - { id: room,    name: "Room" }
+  - { id: hall,    name: "Hall" }
+  - { id: plate,   name: "Plate" }
+  - { id: spring,  name: "Spring" }
+  - { id: shimmer, name: "Shimmer" }
+  - { id: damp,    name: "Damp Reverb", focus: "ambiências / worship" }
+
+rvb_params:
+  decay: { range: [0, 100] }
+  mix:   { range: [0, 100] }
+
+# ---------------------------------------------------------------------------
+# 10. Wah & Gate
+# ---------------------------------------------------------------------------
+wah_models:
+  - { id: clyde,        name: "Clyde" }
+  - { id: cry_bb,       name: "Cry BB" }
+  - { id: v847,         name: "V847" }
+  - { id: horse_wah,    name: "Horse Wah" }
+  - { id: octave_shift, name: "Octave-Shift" }
+
+gate_models:
+  - id: noise_reduction
+    name: "Noise Reduction"
+    description: "Algoritmo inteligente de decaimento"
+
+gate_params:
+  threshold_db: { range: [-96, 0] }
+  decay: { range: [0, 100] }

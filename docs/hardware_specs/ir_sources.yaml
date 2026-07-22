@@ -1,0 +1,32 @@
+# Fontes externas de IRs e presets comprados
+#
+# Decisão de arquitetura: o pipeline NUNCA fala com a API do Google Drive
+# diretamente (evita OAuth, rate limits e uma dependência externa extra —
+# ver feedback do usuário em 2026-07-22). Em vez disso, tratamos a pasta do
+# Google Drive como uma pasta local comum, sincronizada pelo Google Drive
+# Desktop no Windows. Todo o código em src/tone_matcher/ só enxerga um
+# caminho de filesystem — trocar de Drive para Dropbox/HD externo no futuro
+# é só trocar `local_path` abaixo, sem tocar em código.
+#
+# Consumido futuramente por matching/reference_curves.py (Sprint 4) e por
+# qualquer mapper que precise resolver um IR/preset comprado em vez de um
+# IR embutido no hardware.
+
+external_ir_library:
+  source_type: "google_drive_synced_folder"
+  sync_method: "Google Drive Desktop (pasta espelhada localmente no Windows)"
+  local_path: null   # TODO: preencher com o caminho local sincronizado assim que a estruturação de pastas for definida (ex: "G:\\Meu Drive\\...")
+  status: "pendente — usuário vai estruturar a pasta antes de informar o caminho"
+
+  # Estrutura esperada dentro da pasta, para o pipeline conseguir indexar
+  # sem depender de nomes de arquivo específicos. Ajustar quando o usuário
+  # definir a organização real.
+  expected_structure:
+    guitar_irs: "IRs de cabinet de guitarra compradas (.wav ou .bin)"
+    bass_irs: "IRs de cabinet de baixo compradas (.wav ou .bin)"
+    presets: "Presets/patches comprados de terceiros, usados como referência extra de curva espectral para matching/reference_curves.py"
+
+  usage_notes:
+    - "Tratado como fonte read-only pelo pipeline — nunca escrever/mover arquivos dentro dessa pasta."
+    - "Arquivos aqui não entram no controle de versão do repositório (adicionar ao .gitignore quando o caminho for definido)."
+    - "Serve como candidato adicional às curvas de referência do amp_matcher.py, ao lado das curvas geradas internamente em docs/amp_reference_curves/."

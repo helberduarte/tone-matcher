@@ -1,0 +1,188 @@
+# M-VAVE Tank-B — Base de dados oficial de blocos e ranges (contrabaixo)
+# Fonte: manual oficial + app M-EFCS, transcritos manualmente pelo usuário.
+# Este arquivo é a fonte de verdade consumida por src/tone_matcher/mapping/mvave_tankb_mapper.py
+# Nunca hardcode estes valores no Python — sempre carregue este YAML.
+#
+# Diferença estrutural chave em relação à NUX MG-30: a Tank-B NÃO tem tela
+# própria. O app do Tone Matcher deve renderizar uma "tela guia" virtual
+# equivalente à do M-EFCS, já que o hardware não oferece esse feedback visual.
+
+device: "M-VAVE Tank-B"
+display: false          # sem tela própria — app precisa ser a única superfície visual
+control_app: "M-EFCS"
+param_scale_pct: [0, 100]  # todo parâmetro contínuo é uma porcentagem no M-EFCS
+
+# ---------------------------------------------------------------------------
+# 1. Roteamento de sinal — cadeia FIXA em série (não reordenável, diferente
+#    da MG-30).
+# ---------------------------------------------------------------------------
+signal_chain:
+  - TUNER_MUTE
+  - COMPRESSOR
+  - BOOST_ATT
+  - PREAMP_EQ
+  - MODULATION
+  - SPACE
+  - IR_CAB
+
+# ---------------------------------------------------------------------------
+# 2. Compressor — apenas liga/desliga + dois ganhos
+# ---------------------------------------------------------------------------
+compressor:
+  toggle: true
+  params:
+    sustain: { range: [0, 100], unit: "%" }
+    attack:  { range: [0, 100], unit: "%" }
+  notes: "Usado para ganho de sustentação e limitação de picos dinâmicos."
+
+# ---------------------------------------------------------------------------
+# 3. Preamp — 9 slots numéricos de amp sim
+# ---------------------------------------------------------------------------
+preamp_slots:
+  - slot: 1
+    id: clean_solid_state
+    name: "AMP 1 — Clean/Solid State"
+    based_on: "Alembic F-2B"
+    character: "Som limpo e cristalino"
+  - slot: 2
+    id: vintage_tube
+    name: "AMP 2 — Vintage Tube"
+    based_on: "Fender Bassman"
+    character: "Som quente com leve saturação"
+  - slot: 3
+    id: modern_slap
+    name: "AMP 3 — Modern Slap"
+    based_on: null
+    character: "Médios cavados, agudos brilhantes"
+  - slot: 4
+    id: rock_classic
+    name: "AMP 4 — Rock Classic"
+    based_on: "Ampeg SVT"
+    character: "Encorpado, focado em rock e gospel worship"
+  - slot: 5
+    id: overdrive_bass
+    name: "AMP 5 — Overdrive Bass"
+    based_on: "Darkglass B3K (saturação leve)"
+    character: "Saturação de ganho médio"
+  - slot: 6
+    id: distortion_bass
+    name: "AMP 6 — Distortion Bass"
+    based_on: null
+    character: "Distorção pesada, rock moderno/metal"
+  - slot: 7
+    id: fuzz_bass
+    name: "AMP 7 — Fuzz Bass"
+    based_on: "Big Muff Pi Bass"
+    character: "Saturação vintage"
+  - slot: 8
+    id: synth_bass
+    name: "AMP 8 — Synth Bass"
+    based_on: null
+    character: "Filtro de sintetizador/envelope — linhas funk/eletrônicas"
+  - slot: 9
+    id: custom_user
+    name: "AMP 9 — Custom/User Slot"
+    based_on: null
+    character: "Slot livre para perfil de pré-amp externo carregado pelo usuário"
+
+preamp_params:
+  gain:   { range: [0, 100], unit: "%" }
+  bass:   { range: [0, 100], unit: "%" }
+  middle: { range: [0, 100], unit: "%" }
+  treble: { range: [0, 100], unit: "%" }
+
+# ---------------------------------------------------------------------------
+# 4. Modulation — um efeito ativo por preset (seletor de modo)
+# ---------------------------------------------------------------------------
+modulation:
+  modes:
+    - id: chorus
+      name: "Chorus"
+      params:
+        rate:  { range: [0, 100], unit: "%" }
+        depth: { range: [0, 100], unit: "%" }
+    - id: phaser
+      name: "Phaser"
+      params:
+        rate:  { range: [0, 100], unit: "%" }
+        depth: { range: [0, 100], unit: "%" }
+
+# ---------------------------------------------------------------------------
+# 5. Space — um efeito ativo por preset (seletor de modo)
+# ---------------------------------------------------------------------------
+space:
+  modes:
+    - id: delay
+      name: "Delay"
+      params:
+        time:  { range: [0, 100], unit: "%" }   # tempo mapeado em % no M-EFCS
+        level: { range: [0, 100], unit: "%" }
+    - id: reverb
+      name: "Reverb"
+      params:
+        decay: { range: [0, 100], unit: "%" }
+        level: { range: [0, 100], unit: "%" }
+
+# ---------------------------------------------------------------------------
+# 6. IR Cab — 9 slots (4 de fábrica + 5 configuráveis)
+# ---------------------------------------------------------------------------
+ir_cab_slots:
+  - slot: 1
+    id: clean_1x15
+    name: "IR 1 — 1x15 Clean Cabinet"
+    factory: true
+  - slot: 2
+    id: warm_2x10
+    name: "IR 2 — 2x10 Warm Cabinet"
+    factory: true
+  - slot: 3
+    id: modern_4x10
+    name: "IR 3 — 4x10 Modern Cabinet"
+    factory: true
+  - slot: 4
+    id: ampeg_classic_8x10
+    name: "IR 4 — 8x10 Ampeg Classic Cabinet"
+    factory: true
+  - slot: 5
+    id: user_slot_5
+    name: "IR 5 — Slot configurável"
+    factory: false
+    suggested_sources: ["Aguilar", "Eden", "Mesa Boogie"]
+  - slot: 6
+    id: user_slot_6
+    name: "IR 6 — Slot configurável"
+    factory: false
+    suggested_sources: ["Aguilar", "Eden", "Mesa Boogie"]
+  - slot: 7
+    id: user_slot_7
+    name: "IR 7 — Slot configurável"
+    factory: false
+    suggested_sources: ["Aguilar", "Eden", "Mesa Boogie"]
+  - slot: 8
+    id: user_slot_8
+    name: "IR 8 — Slot configurável"
+    factory: false
+    suggested_sources: ["Aguilar", "Eden", "Mesa Boogie"]
+  - slot: 9
+    id: user_slot_9
+    name: "IR 9 — Slot configurável"
+    factory: false
+    suggested_sources: ["Aguilar", "Eden", "Mesa Boogie"]
+ir_file_format: ".bin"
+ir_resolution_samples: 1024
+
+# ---------------------------------------------------------------------------
+# 7. Auxiliares
+# ---------------------------------------------------------------------------
+noise_gate:
+  params:
+    threshold: { range: [0, 100], unit: "%" }
+  notes: "Threshold automático integrado ao circuito para corte de ruído."
+
+# ---------------------------------------------------------------------------
+# Regra de decisão para o matching engine (mapping/mvave_tankb_mapper.py):
+# ao processar uma faixa de baixo, o engine DEVE escolher obrigatoriamente
+# um preamp_slots[1..9], um ir_cab_slots[1..9], e converter toda frequência
+# de EQ estimada pelo dsp/eq_analysis.py para a escala 0–100% acima —
+# nunca em Hz ou dB crus, pois o M-EFCS só aceita porcentagem.
+# ---------------------------------------------------------------------------
