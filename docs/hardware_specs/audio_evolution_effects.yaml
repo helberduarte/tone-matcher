@@ -1,0 +1,42 @@
+# Audio Evolution Mobile — blocos de efeito internos (guia, não parametrização automática)
+#
+# STATUS: RANGES ESTIMADOS. O app não expõe API/arquivo de preset editável
+# por script, então este YAML descreve ordens de grandeza plausíveis para
+# reverb/delay/filtro — o usuário deve confirmar contra os blocos reais do
+# app (nomes exatos dos tipos de reverb, unidades exibidas na UI, etc.)
+# antes da v1 do keyboard_engine/mapping/audio_evolution_mapper.py.
+#
+# Mesmo princípio da Tank-B: a saída daqui é um GUIA textual/JSON para o
+# usuário digitar manualmente no app — não há escrita automática de preset.
+
+app: "Audio Evolution Mobile"
+status: "estimado — a confirmar pelo usuário"
+output_kind: "guia textual/JSON (recomendação manual, sem escrita automática no app)"
+
+effect_blocks:
+  reverb:
+    types_estimated: ["Room", "Hall", "Plate", "Spring"]   # TODO: confirmar nomenclatura exata no app
+    params:
+      decay_s: { range: [0.1, 5.0] }
+      mix_pct: { range: [0, 100] }
+    dsp_source: "RT60 estimado por dsp/spatial_analysis.py (tempo de decaimento da cauda do áudio alvo)"
+
+  delay:
+    params:
+      time_ms:     { range: [1, 2000] }
+      feedback_pct: { range: [0, 100] }
+      mix_pct:     { range: [0, 100] }
+    dsp_source: "Tempo de eco estimado via autocorrelação em dsp/spatial_analysis.py"
+
+  eq_filter:
+    params:
+      low_cut_hz:  { range: [20, 500] }
+      high_cut_hz: { range: [2000, 20000] }
+    dsp_source: "Rolloff espectral (spectral_rolloff) do stem de teclado isolado"
+
+# ---------------------------------------------------------------------------
+# TODO (usuário): validar contra o app real antes de v1
+# ---------------------------------------------------------------------------
+# - Confirmar nomes exatos dos tipos de reverb disponíveis no Audio Evolution Mobile.
+# - Confirmar se os controles do app usam ms/Hz/% diretamente ou outra escala.
+# - Confirmar se há filtro low-pass/high-pass dedicado ou só EQ paramétrico.

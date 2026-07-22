@@ -1,9 +1,10 @@
 # Tone Matcher
 
-Engenharia reversa de timbre de guitarra e baixo: recebe um áudio (multitrack, arquivo isolado ou link do YouTube), analisa o timbre e devolve a parametrização exata para duas pedaleiras:
+Workstation inteligente de timbres multi-instrumento: recebe um áudio (multitrack, arquivo isolado ou link do YouTube), analisa o timbre e devolve a parametrização (ou recomendação) para três verticais:
 
-- **NUX MG-30** (guitarra) — firmware v4.0.3
-- **M-VAVE Tank-B** (baixo)
+- **Guitarra** — NUX MG-30 (firmware v4.0.3)
+- **Baixo** — M-VAVE Tank-B
+- **Teclado/Synth** — ecossistema híbrido: Roland XPS-10 (controlador MIDI) + Audio Evolution Mobile + biblioteca local de SoundFonts `.sf2`. Aqui o sistema não simula pedal — ele faz uma varredura de similaridade espectral na biblioteca de `.sf2` do usuário e recomenda arquivo + preset, além de um guia de efeitos de ambiência.
 
 ## Pipeline híbrido de stems
 
@@ -15,11 +16,14 @@ Veja a arquitetura completa e o plano de sprints em [`docs/`](docs/) e no histó
 ## Estrutura
 
 ```
-inputs/            # entradas de áudio (via YouTube, upload cru, ou stems manuais)
-outputs/            # stems separados, features extraídas e patches finais
-docs/hardware_specs/ # bases de dados oficiais de hardware (NUX MG-30, Tank-B, IRs externos)
-src/tone_matcher/    # código-fonte (pipeline, dsp, matching, mapping)
-tests/               # testes unitários e de integração
+inputs/                  # entradas de áudio (via YouTube, upload cru, ou stems manuais)
+inputs/soundfonts_library/  # biblioteca local de arquivos .sf2 do usuário
+outputs/                 # stems separados, features extraídas e patches finais
+outputs/soundfont_index/ # índice SQLite dos presets .sf2 indexados
+docs/hardware_specs/     # bases oficiais de hardware (NUX MG-30, Tank-B, Audio Evolution, IRs externos)
+src/tone_matcher/        # pipeline de guitarra/baixo (pipeline, dsp, matching, mapping)
+src/keyboard_engine/     # módulo de teclado (indexing, matching, mapping — SoundFonts)
+tests/                   # testes unitários e de integração
 ```
 
 ## Desenvolvimento

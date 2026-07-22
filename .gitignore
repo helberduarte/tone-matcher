@@ -7,7 +7,13 @@
 /outputs/stems_demucs/*
 /outputs/analysis/*
 /outputs/patches/*
+!/outputs/patches/*/
+/outputs/soundfont_index/*
 !/outputs/**/.gitkeep
+
+# Biblioteca de SoundFonts do usuário — arquivos grandes, nunca versionar
+/inputs/soundfonts_library/*
+!/inputs/soundfonts_library/.gitkeep
 
 # Modelos baixados (Demucs, etc.)
 /models/
