@@ -7,6 +7,7 @@ dependencies = [
   "yt-dlp>=2024.1.1",
   "demucs>=4.0.1",
   "librosa>=0.10.2",
+  "soundfile>=0.12",
   "numpy>=1.26",
   "pydantic>=2.7",
   "pyyaml>=6.0",
@@ -55,5 +56,5 @@ strict = true
 mypy_path = "src"
 
 [[tool.mypy.overrides]]
-module = ["torch", "torch.*", "yt_dlp", "yt_dlp.*", "demucs", "demucs.*", "sf2utils", "sf2utils.*", "rapidfuzz", "rapidfuzz.*"]
+module = ["torch", "torch.*", "yt_dlp", "yt_dlp.*", "demucs", "demucs.*", "sf2utils", "sf2utils.*", "rapidfuzz", "rapidfuzz.*", "soundfile", "soundfile.*"]
 ignore_missing_imports = true
