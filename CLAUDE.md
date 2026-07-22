@@ -114,7 +114,8 @@ mypy src/
 
 ## Estado do projeto
 
-- **Sprint atual**: Sprint 0 concluído (scaffold do repositório, incluindo os módulos `keyboard_engine` e `mixing_engine`). Próximo: **Sprint 1 — vias de entrada híbridas, unificada para os 3 instrumentos** (`hardware_check.py`, `input_router.py`, `stem_watcher.py`, `youtube_downloader.py`).
+- **Sprint atual**: Sprint 1 concluído — `hardware_check.py`, `input_router.py`, `stem_watcher.py`, `youtube_downloader.py` implementados via TDD (28 testes, 98% cobertura, `ruff`/`mypy` limpos). Próximo: **Sprint 2 — separação local (Demucs) + modo econômico**.
+- Detalhe de implementação do Sprint 1: `route_input()` prioriza a via MANUAL (`find_manual_stem`) sempre que houver um stem em `inputs/stems_manuais/<instrumento>/`, sem sequer chamar `check_gpu_availability()`; só roda a checagem de GPU quando a via é LOCAL (link do YouTube ou upload). `youtube_downloader.validate_youtube_url()` valida contra uma allowlist de hosts do YouTube antes de qualquer chamada ao `yt-dlp`.
 - Roadmap completo revisado em 2026-07-22 (auditoria de viabilidade do usuário): Sprints 0–9 + item futuro sem sprint numerado (WebSocket Ui24R). Ver histórico de planejamento do projeto para o roadmap sprint a sprint.
 - Bases de dados de hardware (NUX MG-30 v4.0.3, Tank-B, keyboard_engine, Audio Evolution, Ui24R) já registradas no escopo.
 - Mockup de UI/UX do workspace (estilo AmpliTube + NUX Quicktone) cobre guitarra/baixo — falta desenhar a experiência de recomendação semântica de SoundFont e do relatório de mixagem.
