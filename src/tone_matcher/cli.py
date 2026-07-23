@@ -58,15 +58,27 @@ def resolve_stem_path(
     outputs_dir: Path = OUTPUTS_DIR,
     youtube_url: str | None = None,
     upload_path: Path | None = None,
+    start: str | None = None,
+    end: str | None = None,
 ) -> tuple[Path, str | None]:
-    """Retorna (caminho_do_stem, aviso). Nunca falha silenciosamente."""
+    """Retorna (caminho_do_stem, aviso). Nunca falha silenciosamente.
+
+    start/end (opcionais, formato 'MM:SS' ou segundos): recortam o trecho
+    baixado do YouTube antes de qualquer processamento — analisar só uma
+    seção representativa em vez da música inteira melhora precisão
+    (evita misturar seções com timbres diferentes) e velocidade.
+    """
     decision = route_input(instrument, base_dir, youtube_url=youtube_url, upload_path=upload_path)
     warning = decision.warning
 
     if decision.route == InputRoute.MANUAL:
         return Path(decision.source), warning
 
-    audio_path = download_audio(youtube_url, base_dir / "youtube_cache") if youtube_url else Path(decision.source)
+    audio_path = (
+        download_audio(youtube_url, base_dir / "youtube_cache", start=start, end=end)
+        if youtube_url
+        else Path(decision.source)
+    )
     separation = separate_stems(audio_path, outputs_dir / "stems_demucs")
     stem_path = separation.stems[_LOCAL_STEM_FOR_INSTRUMENT[instrument]]
 
@@ -124,8 +136,16 @@ def match(
     instrument: Instrument = typer.Option(..., "--instrument", help="guitar | bass | keyboard"),
     youtube: str | None = typer.Option(None, "--youtube", help="Link do YouTube"),
     input_path: Path | None = typer.Option(None, "--input", help="Arquivo de áudio completo"),
+    start: str | None = typer.Option(
+        None, "--start", help="Início do trecho a analisar, ex.: 01:15 (requer --end)"
+    ),
+    end: str | None = typer.Option(
+        None, "--end", help="Fim do trecho a analisar, ex.: 02:33 (requer --start)"
+    ),
 ) -> None:
-    stem_path, warning = resolve_stem_path(instrument, youtube_url=youtube, upload_path=input_path)
+    stem_path, warning = resolve_stem_path(
+        instrument, youtube_url=youtube, upload_path=input_path, start=start, end=end
+    )
     if warning:
         typer.echo(f"[aviso] {warning}")
 

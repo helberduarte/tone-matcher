@@ -63,7 +63,9 @@ def test_resolve_stem_path_local_route_warns_for_guitar_and_keyboard(tmp_path, m
         "bass": tmp_path / "b.wav",
         "other": tmp_path / "o.wav",
     }
-    monkeypatch.setattr("tone_matcher.cli.download_audio", lambda url, dest_dir: tmp_path / "song.wav")
+    monkeypatch.setattr(
+        "tone_matcher.cli.download_audio", lambda url, dest_dir, **kw: tmp_path / "song.wav"
+    )
     monkeypatch.setattr(
         "tone_matcher.cli.separate_stems",
         lambda audio_path, dest_dir: StemSeparationResult(
@@ -78,6 +80,43 @@ def test_resolve_stem_path_local_route_warns_for_guitar_and_keyboard(tmp_path, m
     assert stem_path == stems["other"]
     assert warning is not None
     assert "other" in warning
+
+
+def test_resolve_stem_path_passes_start_end_to_download_audio(tmp_path, monkeypatch):
+    from tone_matcher.models.schemas import SeparationMode, StemSeparationResult
+
+    monkeypatch.setattr(
+        "tone_matcher.cli.route_input",
+        lambda instrument, base_dir, **kw: RouteDecision(
+            instrument=instrument, route=InputRoute.LOCAL, source="https://youtu.be/x"
+        ),
+    )
+    captured = {}
+
+    def fake_download_audio(url, dest_dir, *, start=None, end=None):
+        captured["start"] = start
+        captured["end"] = end
+        return tmp_path / "song.wav"
+
+    stems = {
+        "vocals": tmp_path / "v.wav",
+        "drums": tmp_path / "d.wav",
+        "bass": tmp_path / "b.wav",
+        "other": tmp_path / "o.wav",
+    }
+    monkeypatch.setattr("tone_matcher.cli.download_audio", fake_download_audio)
+    monkeypatch.setattr(
+        "tone_matcher.cli.separate_stems",
+        lambda audio_path, dest_dir: StemSeparationResult(
+            stems=stems,
+            mode=SeparationMode.STANDARD,
+            hardware_status=HardwareStatus(cuda_available=True, message="ok"),
+        ),
+    )
+
+    cli.resolve_stem_path(Instrument.BASS, youtube_url="https://youtu.be/x", start="01:15", end="02:33")
+
+    assert captured == {"start": "01:15", "end": "02:33"}
 
 
 def test_resolve_stem_path_local_route_bass_uses_bass_stem_no_warning(tmp_path, monkeypatch):
@@ -95,7 +134,9 @@ def test_resolve_stem_path_local_route_bass_uses_bass_stem_no_warning(tmp_path, 
         "bass": tmp_path / "b.wav",
         "other": tmp_path / "o.wav",
     }
-    monkeypatch.setattr("tone_matcher.cli.download_audio", lambda url, dest_dir: tmp_path / "song.wav")
+    monkeypatch.setattr(
+        "tone_matcher.cli.download_audio", lambda url, dest_dir, **kw: tmp_path / "song.wav"
+    )
     monkeypatch.setattr(
         "tone_matcher.cli.separate_stems",
         lambda audio_path, dest_dir: StemSeparationResult(

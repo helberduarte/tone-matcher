@@ -25,12 +25,19 @@ O CLI processa **um instrumento por invocação** (ver [Limitações conhecidas]
 # Guitarra, a partir de um link do YouTube
 tone-matcher --instrument guitar --youtube "https://youtu.be/exemplo"
 
+# Guitarra, só um trecho representativo (01:15 a 02:33) — mais preciso e
+# mais rápido do que analisar a música inteira, porque evita misturar
+# seções com timbres diferentes e o Demucs processa menos áudio
+tone-matcher --instrument guitar --youtube "https://youtu.be/exemplo" --start 01:15 --end 02:33
+
 # Baixo, a partir de um arquivo de áudio completo
 tone-matcher --instrument bass --input caminho/para/musica.wav
 
 # Teclado — requer .sf2 em inputs/soundfonts_library/ primeiro
 tone-matcher --instrument keyboard --youtube "https://youtu.be/exemplo"
 ```
+
+`--start`/`--end` só valem com `--youtube` (ignorados com `--input`/via MANUAL, que já são um arquivo/stem só); aceitam segundos ou `MM:SS`/`HH:MM:SS`, e precisam vir os dois juntos.
 
 **Via MANUAL (mais precisa para guitarra/teclado)**: arraste um stem já isolado (ex.: exportado do app Moises) para a pasta do instrumento antes de rodar — o pipeline detecta o arquivo e pula a separação automática:
 
