@@ -45,7 +45,7 @@ where = ["src"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-addopts = "--cov=src/tone_matcher --cov-report=term-missing"
+addopts = "--cov=src/tone_matcher --cov=src/keyboard_engine --cov-report=term-missing"
 
 [tool.ruff]
 line-length = 100
