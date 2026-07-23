@@ -40,7 +40,7 @@ def separate_stems(
 
     import demucs.separate
 
-    demucs.separate.main(args)
+    demucs.separate.main(args)  # type: ignore[no-untyped-call]
 
     stem_dir = dest_dir / _MODEL_NAME / audio_path.stem
     stems: dict[str, Path] = {}

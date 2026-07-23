@@ -15,6 +15,7 @@ from watchdog.observers.api import BaseObserver
 
 from tone_matcher.models.schemas import Instrument
 
+MANUAL_STEM_ROOT = "stems_manuais"
 MANUAL_STEM_FOLDERS: dict[Instrument, str] = {
     Instrument.GUITAR: "guitarra",
     Instrument.BASS: "baixo",
@@ -34,7 +35,7 @@ def resolve_instrument_from_path(path: Path) -> Instrument:
 
 
 def find_manual_stem(base_dir: Path, instrument: Instrument) -> Path | None:
-    folder = base_dir / MANUAL_STEM_FOLDERS[instrument]
+    folder = base_dir / MANUAL_STEM_ROOT / MANUAL_STEM_FOLDERS[instrument]
     if not folder.is_dir():
         return None
 
@@ -63,7 +64,7 @@ def start_watching(base_dir: Path, callback: StemCallback) -> BaseObserver:
     observer = Observer()
     handler = _ManualStemHandler(callback)
     for folder_name in MANUAL_STEM_FOLDERS.values():
-        folder = base_dir / folder_name
+        folder = base_dir / MANUAL_STEM_ROOT / folder_name
         if folder.is_dir():
             observer.schedule(handler, str(folder), recursive=False)
     observer.start()

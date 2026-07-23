@@ -2,7 +2,7 @@ import pytest
 
 from tone_matcher.models.schemas import InputRoute, Instrument
 from tone_matcher.pipeline.input_router import route_input
-from tone_matcher.pipeline.stem_watcher import MANUAL_STEM_FOLDERS
+from tone_matcher.pipeline.stem_watcher import MANUAL_STEM_FOLDERS, MANUAL_STEM_ROOT
 
 
 def test_manual_stem_present_wins_and_never_checks_gpu(tmp_path, monkeypatch):
@@ -11,7 +11,7 @@ def test_manual_stem_present_wins_and_never_checks_gpu(tmp_path, monkeypatch):
 
     monkeypatch.setattr("tone_matcher.pipeline.input_router.check_gpu_availability", _boom)
 
-    folder = tmp_path / MANUAL_STEM_FOLDERS[Instrument.BASS]
+    folder = tmp_path / MANUAL_STEM_ROOT / MANUAL_STEM_FOLDERS[Instrument.BASS]
     folder.mkdir(parents=True)
     stem_file = folder / "faixa.wav"
     stem_file.write_bytes(b"fake-audio")
