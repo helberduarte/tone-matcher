@@ -8,9 +8,14 @@ from webapp_api.app import create_app
 
 @pytest.fixture
 def outputs_dir(tmp_path: Path) -> Path:
-    return tmp_path
+    return tmp_path / "outputs"
 
 
 @pytest.fixture
-def client(outputs_dir: Path) -> TestClient:
-    return TestClient(create_app(outputs_dir))
+def base_dir(tmp_path: Path) -> Path:
+    return tmp_path / "inputs"
+
+
+@pytest.fixture
+def client(outputs_dir: Path, base_dir: Path) -> TestClient:
+    return TestClient(create_app(outputs_dir, base_dir=base_dir))

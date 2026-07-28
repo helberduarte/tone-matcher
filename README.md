@@ -7,7 +7,7 @@ Workstation inteligente de timbres multi-instrumento: recebe um áudio (multitra
 - **Teclado/Synth** — Roland XPS-10 (controlador MIDI) + Audio Evolution Mobile + biblioteca local de SoundFonts `.sf2`. Indexação **semântica** (nomes de preset via `sf2utils`, sem sintetizar áudio) cruzada por similaridade de texto com tags derivadas do timbre-alvo.
 - **Mixagem** — Soundcraft Ui24R como nó central de saída: sugere fader (dB), compressão de canal e envio de aux (reverb) por instrumento, entregue como relatório Markdown. **Nunca gera/edita arquivos `.show`/`.snapshot`** da mesa (formato proprietário fechado — risco de corromper o hardware em ambiente ao vivo).
 
-> Status: Sprints 0–10 concluídos (scaffold → CLI → API read-only). 158 testes, ~98% de cobertura, `ruff`/`mypy` limpos.
+> Status: Sprints 0–11 concluídos (scaffold → CLI → API read-only → API com wiring real). 164 testes, ~98% de cobertura, `ruff`/`mypy` limpos.
 
 ## Instalação
 
@@ -69,13 +69,22 @@ pip install -e ".[webapp]"
 uvicorn webapp_api.main:app --reload
 ```
 
-| Endpoint | Lê | Resposta |
+| Endpoint | Lê/chama | Resposta |
 |---|---|---|
 | `GET /health` | — | `200 {"status": "ok"}` |
 | `GET /patches/{instrument}` | `outputs/patches/guitar.json`, `bass.json` ou `keyboard/recommendation.json` (`instrument` = `guitar`\|`bass`\|`keyboard`) | `200` com o JSON do patch, `404` se ainda não foi gerado, `422` se `instrument` for inválido |
 | `GET /mixing-reports/{session_id}` | `outputs/mixing_reports/{session_id}.md` | `200` com o Markdown do relatório (texto puro), `404` se não existir, `400` se `session_id` tiver caracteres fora de `[A-Za-z0-9_-]` (proteção contra path traversal) |
+| `POST /match` | Chama o pipeline real (`resolve_stem_path`/`run_*_pipeline` de `cli.py`, sem duplicar lógica) e grava o resultado em `outputs/`, mesmos caminhos da tabela de [Saída](#saída) | `200 {"result": <patch json>, "warning": <str\|null>}`, `400` se o pipeline levantar erro (ex.: biblioteca `.sf2` vazia), `422` se `instrument` for inválido |
 
-Rode `tone-matcher --instrument ... ` (ou `mixing_engine`) primeiro para gerar os arquivos em `outputs/` — a API só serve o que já existe em disco.
+`POST /match` recebe o mesmo conjunto de parâmetros do CLI, em JSON:
+
+```bash
+curl -X POST http://127.0.0.1:8000/match \
+  -H "Content-Type: application/json" \
+  -d '{"instrument": "guitar", "youtube_url": "https://youtu.be/exemplo", "start": "01:15", "end": "02:33"}'
+```
+
+`GET /patches`/`GET /mixing-reports` só servem o que já existe em disco — rode `tone-matcher --instrument ...` (CLI) ou `POST /match` (API) primeiro para gerar os arquivos.
 
 ## Pipeline híbrido de stems
 
@@ -133,7 +142,7 @@ tests/unit/                  # testes unitários (espelham a estrutura de src/)
 
 ```bash
 pip install -e ".[dev]"
-pytest                       # 158 testes, ~98% cobertura combinada (3 pacotes + webapp_api)
+pytest                       # 164 testes, ~98% cobertura combinada (3 pacotes + webapp_api)
 ruff check src/ tests/
 mypy src/
 

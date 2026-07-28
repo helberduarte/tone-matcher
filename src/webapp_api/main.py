@@ -12,5 +12,6 @@ from webapp_api.app import create_app
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 OUTPUTS_DIR = PROJECT_ROOT / "outputs"
+INPUTS_DIR = PROJECT_ROOT / "inputs"
 
-app = create_app(OUTPUTS_DIR)
+app = create_app(OUTPUTS_DIR, base_dir=INPUTS_DIR)
