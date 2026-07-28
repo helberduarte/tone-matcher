@@ -7,7 +7,7 @@ Workstation inteligente de timbres multi-instrumento: recebe um áudio (multitra
 - **Teclado/Synth** — Roland XPS-10 (controlador MIDI) + Audio Evolution Mobile + biblioteca local de SoundFonts `.sf2`. Indexação **semântica** (nomes de preset via `sf2utils`, sem sintetizar áudio) cruzada por similaridade de texto com tags derivadas do timbre-alvo.
 - **Mixagem** — Soundcraft Ui24R como nó central de saída: sugere fader (dB), compressão de canal e envio de aux (reverb) por instrumento, entregue como relatório Markdown. **Nunca gera/edita arquivos `.show`/`.snapshot`** da mesa (formato proprietário fechado — risco de corromper o hardware em ambiente ao vivo).
 
-> Status: Sprints 0–8 concluídos (scaffold → CLI). 132 testes, ~98% de cobertura, `ruff`/`mypy` limpos. Sprint 9 (este) é polish/documentação — nenhuma lógica nova.
+> Status: Sprints 0–10 concluídos (scaffold → CLI → API read-only). 158 testes, ~98% de cobertura, `ruff`/`mypy` limpos.
 
 ## Instalação
 
@@ -57,6 +57,26 @@ Se houver um arquivo em uma dessas pastas, ele sempre tem prioridade sobre `--yo
 | Baixo | `outputs/patches/bass.json` (`PedalPatch` — blocos da Tank-B) |
 | Teclado | `outputs/patches/keyboard/recommendation.json` (preset `.sf2` recomendado + guia de efeitos) |
 
+## API read-only (para o frontend)
+
+`src/webapp_api/` expõe os resultados já gerados em `outputs/` como uma API HTTP simples — **não roda o pipeline**, só lê os arquivos que o CLI já escreveu. Isolamento total: nunca importa `tone_matcher`/`keyboard_engine`/`mixing_engine` (garantido por teste de regressão).
+
+```bash
+# Instalação — FastAPI/uvicorn ficam fora do install padrão do CLI
+pip install -e ".[webapp]"
+
+# Rodar localmente
+uvicorn webapp_api.main:app --reload
+```
+
+| Endpoint | Lê | Resposta |
+|---|---|---|
+| `GET /health` | — | `200 {"status": "ok"}` |
+| `GET /patches/{instrument}` | `outputs/patches/guitar.json`, `bass.json` ou `keyboard/recommendation.json` (`instrument` = `guitar`\|`bass`\|`keyboard`) | `200` com o JSON do patch, `404` se ainda não foi gerado, `422` se `instrument` for inválido |
+| `GET /mixing-reports/{session_id}` | `outputs/mixing_reports/{session_id}.md` | `200` com o Markdown do relatório (texto puro), `404` se não existir, `400` se `session_id` tiver caracteres fora de `[A-Za-z0-9_-]` (proteção contra path traversal) |
+
+Rode `tone-matcher --instrument ... ` (ou `mixing_engine`) primeiro para gerar os arquivos em `outputs/` — a API só serve o que já existe em disco.
+
 ## Pipeline híbrido de stems
 
 - **Via LOCAL (automática, grátis)**: link do YouTube ou áudio completo → `yt-dlp` baixa o áudio → HTDemucs v4 (Meta) isola `vocals`/`drums`/`bass`/`other` localmente. Roda em modo econômico automaticamente se não houver GPU CUDA disponível (ver aviso no terminal).
@@ -105,6 +125,7 @@ docs/amp_reference_curves/   # curvas de referência espectral por amp (guitarra
 src/tone_matcher/            # pipeline de guitarra/baixo + cli.py (pipeline, dsp, matching, mapping)
 src/keyboard_engine/         # módulo de teclado (indexing, matching, mapping — SoundFonts, indexação semântica)
 src/mixing_engine/           # módulo de mixagem (Ui24R) — gain staging, compressão, aux sends, relatório
+src/webapp_api/              # API HTTP read-only pro frontend (FastAPI) — só lê outputs/, isolada do pipeline
 tests/unit/                  # testes unitários (espelham a estrutura de src/)
 ```
 
@@ -112,9 +133,13 @@ tests/unit/                  # testes unitários (espelham a estrutura de src/)
 
 ```bash
 pip install -e ".[dev]"
-pytest                       # 132 testes, ~98% cobertura combinada (3 pacotes)
+pytest                       # 158 testes, ~98% cobertura combinada (3 pacotes + webapp_api)
 ruff check src/ tests/
 mypy src/
+
+# Camada de API (opcional, isolada do CLI)
+pip install -e ".[dev,webapp]"
+pytest tests/unit/webapp_api
 ```
 
 Regras de codificação, decisões de arquitetura e estado sprint-a-sprint: [`CLAUDE.md`](CLAUDE.md).
