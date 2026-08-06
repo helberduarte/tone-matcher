@@ -19,7 +19,7 @@ from tone_matcher.dsp.spatial_analysis import estimate_reverb_tail_s
 from tone_matcher.models.schemas import AudioFeatures
 
 
-def _load_mono(path: Path) -> tuple[np.ndarray, int]:
+def load_mono_audio(path: Path) -> tuple[np.ndarray, int]:
     y, sr = sf.read(str(path), always_2d=False)
     y = np.asarray(y, dtype=np.float64)
 
@@ -39,7 +39,7 @@ def _spectral_centroid_hz(y: np.ndarray, sr: int) -> float:
 
 
 def extract_features(path: Path) -> AudioFeatures:
-    y, sr = _load_mono(path)
+    y, sr = load_mono_audio(path)
 
     return AudioFeatures(
         sample_rate=sr,

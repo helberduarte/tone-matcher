@@ -1,7 +1,12 @@
-"""Dinâmica do sinal: crest factor, tempo de ataque, tempo de decaimento (sustain).
+"""Dinâmica do sinal: crest factor, tempo de ataque, tempo de decaimento (sustain), loudness RMS.
 
 Usado pelo amp_matcher/style_classifier (ganho/compressão) e pelo
 mixing_engine (channel_compression.py) para sugerir threshold/ratio por canal.
+rms_db() é a medição "ad-hoc" de loudness que a orquestração de pacote
+completo (cli.run_full_package) usa para alimentar
+mixing_engine.gain_staging.suggest_fader_db() — nunca vira campo de
+AudioFeatures (decisão do Sprint 7: não alterar retroativamente o schema
+do Sprint 3 por causa disso).
 """
 
 from __future__ import annotations
@@ -18,6 +23,16 @@ def crest_factor_db(y: np.ndarray) -> float:
     if rms == 0:
         return 0.0
     return float(20.0 * np.log10(peak / rms))
+
+
+def rms_db(y: np.ndarray) -> float:
+    if y.size == 0:
+        raise ValueError("Sinal de áudio vazio")
+
+    rms = float(np.sqrt(np.mean(y**2)))
+    if rms == 0:
+        return float("-inf")
+    return float(20.0 * np.log10(rms))
 
 
 def attack_time_ms(y: np.ndarray, sr: int) -> float:

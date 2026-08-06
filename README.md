@@ -7,7 +7,7 @@ Workstation inteligente de timbres multi-instrumento: recebe um áudio (multitra
 - **Teclado/Synth** — Roland XPS-10 (controlador MIDI) + Audio Evolution Mobile + biblioteca local de SoundFonts `.sf2`. Indexação **semântica** (nomes de preset via `sf2utils`, sem sintetizar áudio) cruzada por similaridade de texto com tags derivadas do timbre-alvo.
 - **Mixagem** — Soundcraft Ui24R como nó central de saída: sugere fader (dB), compressão de canal e envio de aux (reverb) por instrumento, entregue como relatório Markdown. **Nunca gera/edita arquivos `.show`/`.snapshot`** da mesa (formato proprietário fechado — risco de corromper o hardware em ambiente ao vivo).
 
-> Status: Sprints 0–13 concluídos (scaffold → CLI → API read-only → API com wiring real → frontend scaffold → fluxo de análise). **Roadmap do frontend completo.** Backend: 166 testes, ~98% de cobertura, `ruff`/`mypy` limpos. Frontend: 24 testes (Vitest), `tsc`/`oxlint` limpos.
+> Status: Sprints 0–13 concluídos (scaffold → CLI → API read-only → API com wiring real → frontend scaffold → fluxo de análise) + orquestração "pacote completo" (`tone-matcher package`). Backend: 174 testes, ~98% de cobertura, `ruff`/`mypy` limpos. Frontend: 24 testes (Vitest), `tsc`/`oxlint` limpos.
 
 ## Instalação
 
@@ -17,27 +17,40 @@ pip install -e ".[dev]"
 
 As dependências pesadas (`demucs`, `torch`, `librosa`) são reais e vão ser baixadas — se você só quer rodar os testes (que mockam essas libs), pode instalar um subconjunto leve; veja [`CLAUDE.md`](CLAUDE.md#comandos).
 
-## Uso — um instrumento por execução
+## Uso
 
-O CLI processa **um instrumento por invocação** (ver [Limitações conhecidas](#limitações-conhecidas) sobre por quê).
+O CLI tem 2 comandos: `match` (um instrumento por invocação) e `package` (pacote completo — os 3 instrumentos + relatório de mixagem numa única sessão).
+
+### `match` — um instrumento por execução
 
 ```bash
 # Guitarra, a partir de um link do YouTube
-tone-matcher --instrument guitar --youtube "https://youtu.be/exemplo"
+tone-matcher match --instrument guitar --youtube "https://youtu.be/exemplo"
 
 # Guitarra, só um trecho representativo (01:15 a 02:33) — mais preciso e
 # mais rápido do que analisar a música inteira, porque evita misturar
 # seções com timbres diferentes e o Demucs processa menos áudio
-tone-matcher --instrument guitar --youtube "https://youtu.be/exemplo" --start 01:15 --end 02:33
+tone-matcher match --instrument guitar --youtube "https://youtu.be/exemplo" --start 01:15 --end 02:33
 
 # Baixo, a partir de um arquivo de áudio completo
-tone-matcher --instrument bass --input caminho/para/musica.wav
+tone-matcher match --instrument bass --input caminho/para/musica.wav
 
 # Teclado — requer .sf2 em inputs/soundfonts_library/ primeiro
-tone-matcher --instrument keyboard --youtube "https://youtu.be/exemplo"
+tone-matcher match --instrument keyboard --youtube "https://youtu.be/exemplo"
 ```
 
 `--start`/`--end` só valem com `--youtube` (ignorados com `--input`/via MANUAL, que já são um arquivo/stem só); aceitam segundos ou `MM:SS`/`HH:MM:SS`, e precisam vir os dois juntos.
+
+### `package` — pacote completo (guitarra + baixo + teclado + relatório de mixagem)
+
+```bash
+tone-matcher package --youtube "https://youtu.be/exemplo"
+tone-matcher package --youtube "https://youtu.be/exemplo" --session-id minha_sessao
+```
+
+Processa os 3 instrumentos a partir da mesma fonte (ou dos stems em `inputs/stems_manuais/`, se houver) e gera `outputs/mixing_reports/<sessão>.md` com fader/compressão/aux por canal — a referência de 0dB do fader é sempre o instrumento mais alto entre os processados com sucesso na sessão.
+
+**Falha de um instrumento nunca aborta a sessão inteira**: se, por exemplo, o teclado não tiver `.sf2` na biblioteca, o comando imprime `[erro] keyboard: ...` explicitamente e segue gerando os patches/relatório dos instrumentos que funcionaram — nunca falha silenciosamente, nunca descarta o que já deu certo.
 
 **Via MANUAL (mais precisa para guitarra/teclado)**: arraste um stem já isolado (ex.: exportado do app Moises) para a pasta do instrumento antes de rodar — o pipeline detecta o arquivo e pula a separação automática:
 
@@ -84,7 +97,7 @@ curl -X POST http://127.0.0.1:8000/match \
   -d '{"instrument": "guitar", "youtube_url": "https://youtu.be/exemplo", "start": "01:15", "end": "02:33"}'
 ```
 
-`GET /patches`/`GET /mixing-reports` só servem o que já existe em disco — rode `tone-matcher --instrument ...` (CLI) ou `POST /match` (API) primeiro para gerar os arquivos.
+`GET /patches`/`GET /mixing-reports` só servem o que já existe em disco — rode `tone-matcher match ...`/`tone-matcher package ...` (CLI) ou `POST /match` (API) primeiro para gerar os arquivos.
 
 ## Frontend (app web)
 
@@ -109,7 +122,6 @@ npm run dev   # http://localhost:5173
 ## Limitações conhecidas
 
 - **HTDemucs padrão não separa guitarra de teclado.** O modelo de 4 stems (`vocals`/`drums`/`bass`/`other`) joga guitarra e teclado juntos no stem `other`. Na via LOCAL, o CLI usa esse stem como aproximação e **avisa explicitamente no terminal** quando isso acontece. Para guitarra/teclado, prefira a via MANUAL (Moises) — o baixo não tem esse problema, tem stem dedicado.
-- **Um instrumento por execução.** O comando não gera "pacote completo" (3 presets + relatório de mixagem) numa única rodada — isso exigiria coordenar a referência de loudness do `mixing_engine` entre múltiplos instrumentos processados juntos, fora de escopo por ora. Rode o comando uma vez por instrumento.
 - **Heurísticas, não medições de laboratório.** Curvas de referência da guitarra (`docs/amp_reference_curves/*.yaml`), classificação de estilo do baixo, tags semânticas do teclado e sugestões de mixagem são todas heurísticas determinísticas documentadas como estimativas — não foram calibradas contra hardware real. Todo resultado de baixa confiança vem com aviso explícito (`warning` no JSON / `[aviso]` no terminal), nunca falha silenciosamente.
 - **Delay não é estimado.** `dsp/spatial_analysis.py` só mede RT60 (cauda de reverb), não tempo de eco — os blocos de delay/aux de delay ficam sempre desligados/zerados em vez de receberem um valor inventado.
 
@@ -126,7 +138,7 @@ Estes itens estão marcados `TODO`/`estimado` nos arquivos e não bloqueiam o us
 
 **"Nenhuma GPU CUDA detectada" / separação lenta em CPU** — normal sem placa Nvidia; o HTDemucs pode levar 15–30min por música em CPU. O aviso sugere a via MANUAL (Moises) como alternativa mais rápida para aquela sessão.
 
-**`ValueError: Nenhum preset .sf2 indexado`** — a pasta `inputs/soundfonts_library/` está vazia. Copie seus arquivos `.sf2` para lá antes de rodar `--instrument keyboard`.
+**`ValueError: Nenhum preset .sf2 indexado`** — a pasta `inputs/soundfonts_library/` está vazia. Copie seus arquivos `.sf2` para lá antes de rodar `match --instrument keyboard` (ou `package`, que reporta esse erro e segue com os outros instrumentos).
 
 **`ValueError: URL inválida (host não é do YouTube)`** — `youtube_downloader.py` só aceita `youtube.com`, `www.youtube.com`, `youtu.be` e `m.youtube.com` por segurança; links encurtados de terceiros não passam.
 
@@ -158,7 +170,7 @@ tests/unit/                  # testes unitários (espelham a estrutura de src/)
 
 ```bash
 pip install -e ".[dev]"
-pytest                       # 164 testes, ~98% cobertura combinada (3 pacotes + webapp_api)
+pytest                       # 174 testes, ~98% cobertura combinada (3 pacotes + webapp_api)
 ruff check src/ tests/
 mypy src/
 

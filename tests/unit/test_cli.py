@@ -1,8 +1,10 @@
+import numpy as np
 import pytest
 from typer.testing import CliRunner
 
 import tone_matcher.cli as cli
 from keyboard_engine.models.schemas import SoundfontPreset
+from mixing_engine.models import MixingReport
 from tone_matcher.models.schemas import (
     AudioFeatures,
     HardwareStatus,
@@ -199,7 +201,7 @@ def test_cli_match_command_writes_guitar_patch(tmp_path, monkeypatch):
     )
     monkeypatch.setattr("tone_matcher.cli.extract_features", lambda path: _features())
 
-    result = runner.invoke(cli.app, ["--instrument", "guitar"])
+    result = runner.invoke(cli.app, ["match", "--instrument", "guitar"])
 
     assert result.exit_code == 0
     out_path = tmp_path / "patches" / "guitar.json"
@@ -215,7 +217,7 @@ def test_cli_match_command_writes_bass_patch_and_prints_warning(tmp_path, monkey
     )
     monkeypatch.setattr("tone_matcher.cli.extract_features", lambda path: _features())
 
-    result = runner.invoke(cli.app, ["--instrument", "bass"])
+    result = runner.invoke(cli.app, ["match", "--instrument", "bass"])
 
     assert result.exit_code == 0
     assert "[aviso] aviso de teste" in result.stdout
@@ -232,9 +234,121 @@ def test_cli_match_command_writes_keyboard_recommendation(tmp_path, monkeypatch)
     monkeypatch.setattr("tone_matcher.cli.build_index", lambda library_dir, db_path: 1)
     monkeypatch.setattr("tone_matcher.cli.query_index", lambda db_path: [preset])
 
-    result = runner.invoke(cli.app, ["--instrument", "keyboard"])
+    result = runner.invoke(cli.app, ["match", "--instrument", "keyboard"])
 
     assert result.exit_code == 0
     out_path = tmp_path / "patches" / "keyboard" / "recommendation.json"
     assert out_path.is_file()
     assert "Recomendação salva" in result.stdout
+
+
+# ---------- run_full_package (pacote completo) ----------
+
+
+def test_run_full_package_all_succeed_generates_three_patches_and_mixing_report(tmp_path, monkeypatch):
+    preset = SoundfontPreset(sf2_path="a.sf2", bank=0, program=4, preset_name="Bright EPiano Fast")
+    monkeypatch.setattr("tone_matcher.cli.OUTPUTS_DIR", tmp_path)
+
+    stem_paths = {
+        Instrument.GUITAR: tmp_path / "guitar_stem.wav",
+        Instrument.BASS: tmp_path / "bass_stem.wav",
+        Instrument.KEYBOARD: tmp_path / "keyboard_stem.wav",
+    }
+    monkeypatch.setattr(
+        "tone_matcher.cli.resolve_stem_path",
+        lambda instrument, **kw: (stem_paths[instrument], None),
+    )
+
+    features_by_path = {
+        stem_paths[Instrument.GUITAR]: _features(crest_factor_db=6.0),
+        stem_paths[Instrument.BASS]: _features(crest_factor_db=7.0),
+        stem_paths[Instrument.KEYBOARD]: _features(spectral_centroid_hz=4000.0, attack_ms=5.0),
+    }
+    monkeypatch.setattr("tone_matcher.cli.extract_features", lambda path: features_by_path[path])
+
+    audio_by_path = {
+        stem_paths[Instrument.GUITAR]: (np.full(1000, 0.5), 22050),
+        stem_paths[Instrument.BASS]: (np.full(1000, 0.2), 22050),
+        stem_paths[Instrument.KEYBOARD]: (np.full(1000, 0.1), 22050),
+    }
+    monkeypatch.setattr("tone_matcher.cli.load_mono_audio", lambda path: audio_by_path[path])
+    monkeypatch.setattr("tone_matcher.cli.build_index", lambda library_dir, db_path: 1)
+    monkeypatch.setattr("tone_matcher.cli.query_index", lambda db_path: [preset])
+
+    result = cli.run_full_package(youtube_url="https://youtu.be/x")
+
+    assert len(result.outcomes) == 3
+    assert all(outcome.error is None for outcome in result.outcomes)
+    assert (tmp_path / "patches" / "guitar.json").is_file()
+    assert (tmp_path / "patches" / "bass.json").is_file()
+    assert (tmp_path / "patches" / "keyboard" / "recommendation.json").is_file()
+
+    assert result.mixing_report is not None
+    assert len(result.mixing_report.channels) == 3
+    channels_by_instrument = {
+        channel.instrument.split(" ", 1)[0]: channel for channel in result.mixing_report.channels
+    }
+    assert channels_by_instrument["Guitarra"].fader_db == 0.0
+    assert channels_by_instrument["Baixo"].fader_db < 0.0
+    assert channels_by_instrument["Teclado"].fader_db < channels_by_instrument["Baixo"].fader_db
+    assert (tmp_path / "mixing_reports" / f"{result.mixing_report.session_id}.md").is_file()
+
+
+def test_run_full_package_continues_when_one_instrument_fails(tmp_path, monkeypatch):
+    monkeypatch.setattr("tone_matcher.cli.OUTPUTS_DIR", tmp_path)
+
+    def fake_resolve(instrument, **kw):
+        if instrument == Instrument.KEYBOARD:
+            raise ValueError("via MANUAL/LOCAL indisponível para teclado neste teste")
+        return tmp_path / f"{instrument.value}_stem.wav", None
+
+    monkeypatch.setattr("tone_matcher.cli.resolve_stem_path", fake_resolve)
+    monkeypatch.setattr("tone_matcher.cli.extract_features", lambda path: _features())
+    monkeypatch.setattr("tone_matcher.cli.load_mono_audio", lambda path: (np.full(1000, 0.3), 22050))
+
+    result = cli.run_full_package(youtube_url="https://youtu.be/x")
+
+    outcomes_by_instrument = {outcome.instrument: outcome for outcome in result.outcomes}
+    assert outcomes_by_instrument[Instrument.KEYBOARD].error is not None
+    assert outcomes_by_instrument[Instrument.GUITAR].error is None
+    assert outcomes_by_instrument[Instrument.BASS].error is None
+
+    assert (tmp_path / "patches" / "guitar.json").is_file()
+    assert (tmp_path / "patches" / "bass.json").is_file()
+    assert not (tmp_path / "patches" / "keyboard" / "recommendation.json").exists()
+
+    assert result.mixing_report is not None
+    assert len(result.mixing_report.channels) == 2
+
+
+def test_run_full_package_returns_none_mixing_report_when_all_fail(tmp_path, monkeypatch):
+    monkeypatch.setattr("tone_matcher.cli.OUTPUTS_DIR", tmp_path)
+
+    def _boom(instrument, **kw):
+        raise ValueError("sem stem disponível")
+
+    monkeypatch.setattr("tone_matcher.cli.resolve_stem_path", _boom)
+
+    result = cli.run_full_package(youtube_url="https://youtu.be/x")
+
+    assert all(outcome.error is not None for outcome in result.outcomes)
+    assert result.mixing_report is None
+
+
+def test_cli_package_command_reports_outcomes_and_report_path(monkeypatch):
+    fake_result = cli.PackageResult(
+        outcomes=(
+            cli.InstrumentOutcome(instrument=Instrument.GUITAR, warning=None, error=None),
+            cli.InstrumentOutcome(instrument=Instrument.BASS, warning="aviso de teste", error=None),
+            cli.InstrumentOutcome(instrument=Instrument.KEYBOARD, warning=None, error="biblioteca vazia"),
+        ),
+        mixing_report=MixingReport(session_id="sessao_teste", channels=()),
+    )
+    monkeypatch.setattr("tone_matcher.cli.run_full_package", lambda **kw: fake_result)
+
+    result = runner.invoke(cli.app, ["package", "--youtube", "https://youtu.be/x"])
+
+    assert result.exit_code == 0
+    assert "[erro] keyboard: biblioteca vazia" in result.stdout
+    assert "[aviso] aviso de teste" in result.stdout
+    assert "sessao_teste.md" in result.stdout

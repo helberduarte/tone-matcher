@@ -1,9 +1,8 @@
-"""CLI unificado do Tone Matcher — um instrumento por invocação.
+"""CLI unificado do Tone Matcher.
 
-Orquestração de "pacote completo" (3 presets + relatório de mixagem a
-partir de um único link) fica como TODO explícito — exigiria coordenar
-uma referência de loudness compartilhada entre instrumentos processados
-juntos e não foi implementada nesta sessão.
+`match` processa um instrumento por invocação. `package` orquestra os 3
+instrumentos + relatório de mixagem numa única sessão ("pacote completo")
+— ver run_full_package().
 
 LIMITAÇÃO CONHECIDA: o HTDemucs padrão (4 stems: vocals/drums/bass/other)
 não separa guitarra de teclado — os dois caem juntos no stem "other"
@@ -15,9 +14,11 @@ LOCAL emite um aviso explícito nesse caso.
 from __future__ import annotations
 
 import json
+from datetime import datetime
 from pathlib import Path
 
 import typer
+from pydantic import BaseModel, ConfigDict
 
 from keyboard_engine.indexing.sf2_indexer import build_index, query_index
 from keyboard_engine.mapping.audio_evolution_mapper import build_effects_guide
@@ -25,7 +26,14 @@ from keyboard_engine.matching.audio_tagger import derive_tags
 from keyboard_engine.matching.semantic_matcher import rank_presets
 from keyboard_engine.models.schemas import EffectsGuide, KeyboardPatchMatch
 
-from tone_matcher.dsp.feature_extraction import extract_features
+from mixing_engine.aux_send_estimator import suggest_aux_sends
+from mixing_engine.channel_compression import suggest_compression
+from mixing_engine.gain_staging import suggest_fader_db
+from mixing_engine.models import ChannelMixSuggestion, MixingReport
+from mixing_engine.report_generator import write_report
+
+from tone_matcher.dsp.dynamics_analysis import rms_db
+from tone_matcher.dsp.feature_extraction import extract_features, load_mono_audio
 from tone_matcher.mapping.base_mapper import load_hardware_spec
 from tone_matcher.mapping.mvave_tankb_mapper import map_to_tankb
 from tone_matcher.mapping.nux_mg30_mapper import map_to_mg30
@@ -128,6 +136,138 @@ def run_keyboard_pipeline(
     return best_match, guide
 
 
+class InstrumentOutcome(BaseModel):
+    """Resultado de um instrumento dentro de run_full_package() — nunca
+    falha silenciosamente: sucesso e erro são sempre explícitos."""
+
+    model_config = ConfigDict(frozen=True)
+
+    instrument: Instrument
+    warning: str | None = None
+    error: str | None = None
+
+
+class PackageResult(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
+    outcomes: tuple[InstrumentOutcome, ...]
+    mixing_report: MixingReport | None = None
+
+
+_INSTRUMENT_PT_LABELS: dict[Instrument, str] = {
+    Instrument.GUITAR: "Guitarra",
+    Instrument.BASS: "Baixo",
+    Instrument.KEYBOARD: "Teclado",
+}
+
+
+def _pedal_model_label(patch: PedalPatch) -> str | None:
+    for block in patch.blocks:
+        model = block.params.get("model")
+        if model is not None:
+            return str(model)
+    return None
+
+
+def _channel_instrument_label(instrument: Instrument, detail: str | None) -> str:
+    base = _INSTRUMENT_PT_LABELS[instrument]
+    return f"{base} ({detail})" if detail else base
+
+
+def run_full_package(
+    *,
+    youtube_url: str | None = None,
+    upload_path: Path | None = None,
+    start: str | None = None,
+    end: str | None = None,
+    session_id: str | None = None,
+) -> PackageResult:
+    """Orquestra os 3 instrumentos + relatório de mixagem numa única sessão.
+
+    Nunca aborta a sessão por causa de um instrumento com falha — cada
+    exceção é capturada e reportada explicitamente em
+    InstrumentOutcome.error, e os demais instrumentos seguem normalmente
+    (decisão confirmada com o usuário: falha parcial nunca descarta o
+    trabalho dos instrumentos que deram certo). O relatório de mixagem só
+    inclui os canais dos instrumentos processados com sucesso; referência
+    de 0dB do fader é sempre o canal mais alto entre eles (mesma regra do
+    Sprint 7 — sessão com 1 único instrumento produz fader 0dB).
+    """
+    session_id = session_id or datetime.now().strftime("sessao_%Y%m%d_%H%M%S")
+
+    outcomes: list[InstrumentOutcome] = []
+    loudness_by_channel: dict[str, float] = {}
+    channel_features: dict[Instrument, AudioFeatures] = {}
+    channel_labels: dict[Instrument, str] = {}
+
+    for instrument in (Instrument.GUITAR, Instrument.BASS, Instrument.KEYBOARD):
+        try:
+            stem_path, warning = resolve_stem_path(
+                instrument, youtube_url=youtube_url, upload_path=upload_path, start=start, end=end
+            )
+            features = extract_features(stem_path)
+            y, _sr = load_mono_audio(stem_path)
+            loudness_by_channel[instrument.value] = rms_db(y)
+
+            if instrument == Instrument.GUITAR:
+                patch = run_guitar_pipeline(features)
+                out_path = OUTPUTS_DIR / "patches" / "guitar.json"
+                out_path.parent.mkdir(parents=True, exist_ok=True)
+                out_path.write_text(patch.model_dump_json(indent=2), encoding="utf-8")
+                channel_labels[instrument] = _channel_instrument_label(
+                    instrument, _pedal_model_label(patch)
+                )
+            elif instrument == Instrument.BASS:
+                patch = run_bass_pipeline(features)
+                out_path = OUTPUTS_DIR / "patches" / "bass.json"
+                out_path.parent.mkdir(parents=True, exist_ok=True)
+                out_path.write_text(patch.model_dump_json(indent=2), encoding="utf-8")
+                channel_labels[instrument] = _channel_instrument_label(
+                    instrument, _pedal_model_label(patch)
+                )
+            else:
+                best_match, guide = run_keyboard_pipeline(features)
+                out_path = OUTPUTS_DIR / "patches" / "keyboard" / "recommendation.json"
+                out_path.parent.mkdir(parents=True, exist_ok=True)
+                payload = {"match": best_match.model_dump(), "effects_guide": guide.model_dump()}
+                out_path.write_text(json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8")
+                channel_labels[instrument] = _channel_instrument_label(
+                    instrument, best_match.preset_name
+                )
+
+            channel_features[instrument] = features
+            outcomes.append(InstrumentOutcome(instrument=instrument, warning=warning))
+        except Exception as exc:  # nunca aborta a sessão — instrumento seguinte continua
+            outcomes.append(InstrumentOutcome(instrument=instrument, error=str(exc)))
+
+    if not loudness_by_channel:
+        return PackageResult(outcomes=tuple(outcomes), mixing_report=None)
+
+    fader_by_channel = suggest_fader_db(loudness_by_channel)
+
+    channels = []
+    for index, instrument in enumerate(channel_features, start=1):
+        features = channel_features[instrument]
+        threshold_db, ratio = suggest_compression(features)
+        aux = suggest_aux_sends(features)
+        channels.append(
+            ChannelMixSuggestion(
+                channel_label=f"Canal {index}",
+                instrument=channel_labels[instrument],
+                fader_db=fader_by_channel[instrument.value],
+                threshold_db=threshold_db,
+                ratio=ratio,
+                aux_reverb_pct=aux["reverb"],
+                aux_delay_pct=aux["delay"],
+            )
+        )
+
+    mixing_report = MixingReport(session_id=session_id, channels=tuple(channels))
+    write_report(mixing_report, OUTPUTS_DIR / "mixing_reports")
+
+    return PackageResult(outcomes=tuple(outcomes), mixing_report=mixing_report)
+
+
 app = typer.Typer(help="Tone Matcher — engenharia reversa de timbre multi-instrumento.")
 
 
@@ -170,6 +310,44 @@ def match(
         payload = {"match": best_match.model_dump(), "effects_guide": guide.model_dump()}
         out_path.write_text(json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8")
         typer.echo(f"Recomendação salva em {out_path}")
+
+
+@app.command()
+def package(
+    youtube: str | None = typer.Option(None, "--youtube", help="Link do YouTube"),
+    input_path: Path | None = typer.Option(None, "--input", help="Arquivo de áudio completo"),
+    start: str | None = typer.Option(
+        None, "--start", help="Início do trecho a analisar, ex.: 01:15 (requer --end)"
+    ),
+    end: str | None = typer.Option(
+        None, "--end", help="Fim do trecho a analisar, ex.: 02:33 (requer --start)"
+    ),
+    session_id: str | None = typer.Option(
+        None, "--session-id", help="Identificador da sessão de mixagem (padrão: timestamp)"
+    ),
+) -> None:
+    """Pacote completo: guitarra + baixo + teclado + relatório de mixagem numa única sessão.
+
+    Nunca aborta por causa de um instrumento com falha — segue com os
+    outros e reporta o erro explicitamente no terminal.
+    """
+    result = run_full_package(
+        youtube_url=youtube, upload_path=input_path, start=start, end=end, session_id=session_id
+    )
+
+    for outcome in result.outcomes:
+        if outcome.error:
+            typer.echo(f"[erro] {outcome.instrument.value}: {outcome.error}")
+        else:
+            typer.echo(f"[ok] {outcome.instrument.value} — patch salvo")
+            if outcome.warning:
+                typer.echo(f"  [aviso] {outcome.warning}")
+
+    if result.mixing_report is not None:
+        report_path = OUTPUTS_DIR / "mixing_reports" / f"{result.mixing_report.session_id}.md"
+        typer.echo(f"Relatório de mixagem salvo em {report_path}")
+    else:
+        typer.echo("Nenhum instrumento processado com sucesso — relatório de mixagem não gerado.")
 
 
 if __name__ == "__main__":
