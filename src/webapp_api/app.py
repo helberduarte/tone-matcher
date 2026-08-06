@@ -14,6 +14,7 @@ from pathlib import Path
 from typing import Literal
 
 from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import PlainTextResponse
 from pydantic import BaseModel
 
@@ -21,6 +22,15 @@ from webapp_api.match_service import run_match
 from webapp_api.outputs_reader import is_valid_session_id, read_mixing_report, read_patch
 
 Instrument = Literal["guitar", "bass", "keyboard"]
+
+# Portas padrão do Vite (dev server 5173, preview 4173) — o frontend (Sprint
+# 12) fala só com esta API via fetch, nunca com origens externas.
+LOCAL_FRONTEND_ORIGINS = [
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+    "http://localhost:4173",
+    "http://127.0.0.1:4173",
+]
 
 
 class MatchRequest(BaseModel):
@@ -35,6 +45,12 @@ def create_app(outputs_dir: Path, base_dir: Path | None = None) -> FastAPI:
     effective_base_dir = base_dir if base_dir is not None else outputs_dir.parent / "inputs"
 
     app = FastAPI(title="Tone Matcher Webapp API")
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=LOCAL_FRONTEND_ORIGINS,
+        allow_methods=["GET", "POST"],
+        allow_headers=["Content-Type"],
+    )
 
     @app.get("/health")
     def health() -> dict[str, str]:

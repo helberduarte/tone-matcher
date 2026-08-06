@@ -1,0 +1,19 @@
+@import "tailwindcss";
+
+@theme {
+  --color-guitar: #f59e0b;
+  --color-guitar-soft: #fde68a;
+  --color-bass: #22d3ee;
+  --color-bass-soft: #a5f3fc;
+  --color-keyboard: #a78bfa;
+  --color-keyboard-soft: #ddd6fe;
+  --color-surface: #05070d;
+  --color-surface-raised: #10141f;
+  --color-border-subtle: #232a3b;
+}
+
+body {
+  margin: 0;
+  background-color: var(--color-surface);
+  color-scheme: dark;
+}

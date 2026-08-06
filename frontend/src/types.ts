@@ -1,0 +1,47 @@
+// Espelho tipado do formato JSON que a webapp_api já devolve — só tipagem,
+// nunca lógica. As pydantic models de origem estão em
+// src/tone_matcher/models/schemas.py (PedalPatch) e
+// src/keyboard_engine/models/schemas.py (KeyboardPatchMatch/EffectsGuide).
+
+export type Instrument = 'guitar' | 'bass' | 'keyboard'
+
+export interface PedalBlock {
+  block_id: string
+  enabled: boolean
+  params: Record<string, number | string>
+}
+
+export interface PedalPatch {
+  device: string
+  blocks: PedalBlock[]
+  confidence_score: number
+  warning: string | null
+}
+
+export interface KeyboardMatch {
+  sf2_path: string
+  bank: number
+  program: number
+  preset_name: string
+  confidence_score: number
+  warning: string | null
+}
+
+export interface EffectsGuide {
+  reverb_decay_s: number
+  reverb_mix_pct: number
+  low_cut_hz: number
+  high_cut_hz: number
+  notes: string
+}
+
+export interface KeyboardPatch {
+  match: KeyboardMatch
+  effects_guide: EffectsGuide
+}
+
+export type PatchResponse = PedalPatch | KeyboardPatch
+
+export function isKeyboardPatch(patch: PatchResponse): patch is KeyboardPatch {
+  return 'match' in patch
+}

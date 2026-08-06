@@ -41,6 +41,16 @@ Workstation inteligente de timbres multi-instrumento, projetada sob uma filosofi
 - **Grava o resultado no mesmo caminho que o CLI já escreve** (`outputs/patches/{guitar,bass}.json` ou `outputs/patches/keyboard/recommendation.json`) e devolve `{"result": <patch json>, "warning": <str|null>}` — o `warning` é o mesmo aviso que o CLI imprime no terminal (ex.: stem `other` aproximado para guitarra/teclado na via LOCAL), nunca omitido.
 - **`ValueError` do pipeline vira `400`** (ex.: `run_keyboard_pipeline` levanta `ValueError` quando a biblioteca `.sf2` está vazia — mesmo comportamento já testado em `test_cli.py`).
 - Testes usam o mesmo padrão de mock de `tests/unit/test_cli.py`: `monkeypatch.setattr("tone_matcher.cli.resolve_stem_path", ...)` etc. — patcheando o atributo do módulo `tone_matcher.cli`, não uma referência importada isoladamente, então o mock funciona independente de quem chama.
+- **CORS restrito a localhost** (`LOCAL_FRONTEND_ORIGINS` em `app.py`): só `localhost`/`127.0.0.1` nas portas 5173/4173 (dev/preview do Vite) — o frontend nunca precisa de acesso de origens externas.
+
+### `frontend/` — app web (Sprint 12)
+
+- **Stack**: Vite + React + TypeScript + Tailwind v4 (config CSS-first via `@theme` em `src/index.css`, sem `tailwind.config.js`). Testes com Vitest + Testing Library, lint com `oxlint`.
+- **Isolamento**: fala **só** com `webapp_api` via `fetch` (`src/api/client.ts`), nunca importa nada de Python nem duplica lógica do pipeline — `src/types.ts` é só um espelho tipado do JSON que a API já devolve.
+- **Tema dark por vertical**: `guitar` (âmbar), `bass` (ciano), `keyboard` (roxo/violeta) — tokens em `@theme` de `src/index.css`, consumidos como classes Tailwind (`bg-guitar`, `text-bass`, etc.).
+- **Tela "Biblioteca de patches"** (`src/screens/Library.tsx`, Sprint 12): busca `GET /patches/{guitar,bass,keyboard}` em paralelo ao montar e renderiza um `InstrumentCard` por instrumento em 4 estados (`loading`/`empty`/`error`/`ready`) — nunca esconde `warning` de baixa confiança, sempre mostra como banner.
+- **`VITE_API_BASE_URL`** (`.env.example`) aponta pro backend local (`http://127.0.0.1:8000` por padrão) — nunca hardcoded no código.
+- Telas de análise (`POST /match`) e resultado ficam para o Sprint 13, junto com o teste manual real (`uvicorn` + `npm run dev` lado a lado) — já validado manualmente neste Sprint 12 contra dados reais gerados em `outputs/` (sem CORS bloqueado, sem erro de console além dos `404` esperados de instrumento ainda não gerado).
 
 ## Comandos
 
@@ -130,7 +140,8 @@ mypy src/
 
 ## Estado do projeto
 
-- **Sprint atual**: Sprint 11 concluído — `POST /match` (`src/webapp_api/match_service.py`, ver seção própria acima), TDD, wiring real pro pipeline via `tone_matcher.cli` (chamar, nunca duplicar). 164 testes (147 do roadmap original + 17 de `webapp_api` — 11 do Sprint 10 + 6 novos), 98% cobertura combinada (cobertura do `webapp_api` não entra no `--cov` do `pyproject.toml`, que mede só `tone_matcher`/`keyboard_engine`/`mixing_engine` — decisão de escopo, não lacuna), `ruff`/`mypy` limpos.
+- **Sprint atual**: Sprint 12 concluído — scaffold do frontend (`frontend/`, ver seção própria acima), Vite+React+TS+Tailwind, tema dark por vertical, tela de biblioteca de patches consumindo `GET /patches/{instrument}`. Backend: 166 testes (147 do roadmap original + 19 de `webapp_api` — 17 dos Sprints 10-11 + 2 novos de CORS), 98% cobertura combinada, `ruff`/`mypy` limpos. Frontend: 12 testes (Vitest + Testing Library), `tsc -b`/`oxlint` limpos. Validado manualmente com `uvicorn` + `npm run dev` lado a lado contra dados reais gerados em `outputs/` — sem erro de CORS/console.
+- **Sprint 11 concluído** — `POST /match` (`src/webapp_api/match_service.py`, ver seção própria acima), TDD, wiring real pro pipeline via `tone_matcher.cli` (chamar, nunca duplicar).
 - **Sprint 10 concluído** — camada de API read-only do frontend (`src/webapp_api/`, ver seção própria acima), TDD, isolada do pipeline.
 - **Sprint 9 concluído** — `README.md` reescrito (instalação, uso por instrumento, limitações conhecidas, pendências, troubleshooting, estrutura). **Roadmap original (Sprints 0-9) completo.** 132 testes, ~98% cobertura combinada, `ruff`/`mypy` limpos.
 - **Recorte de tempo (`--start`/`--end`) implementado em 2026-07-23** — sugestão do usuário. `youtube_downloader.download_audio()` aceita `start`/`end` opcionais (segundos ou `'MM:SS'`/`'HH:MM:SS'`, via `_parse_timestamp()`), usando `yt_dlp.utils.download_range_func` (API real do yt-dlp, mesma usada pelo `--download-sections` da CLI oficial) + `force_keyframes_at_cuts=True` pra corte preciso. Exige os dois juntos (`ValueError` se só um for dado) e `end > start`. Amarrado em `cli.py`/`resolve_stem_path()` como `--start`/`--end`, só efetivo com `--youtube` (via MANUAL/`--input` já são um arquivo/stem só, recorte não se aplica). 147 testes no total, 98% cobertura, ruff/mypy limpos.

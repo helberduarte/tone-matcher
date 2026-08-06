@@ -7,7 +7,7 @@ Workstation inteligente de timbres multi-instrumento: recebe um áudio (multitra
 - **Teclado/Synth** — Roland XPS-10 (controlador MIDI) + Audio Evolution Mobile + biblioteca local de SoundFonts `.sf2`. Indexação **semântica** (nomes de preset via `sf2utils`, sem sintetizar áudio) cruzada por similaridade de texto com tags derivadas do timbre-alvo.
 - **Mixagem** — Soundcraft Ui24R como nó central de saída: sugere fader (dB), compressão de canal e envio de aux (reverb) por instrumento, entregue como relatório Markdown. **Nunca gera/edita arquivos `.show`/`.snapshot`** da mesa (formato proprietário fechado — risco de corromper o hardware em ambiente ao vivo).
 
-> Status: Sprints 0–11 concluídos (scaffold → CLI → API read-only → API com wiring real). 164 testes, ~98% de cobertura, `ruff`/`mypy` limpos.
+> Status: Sprints 0–12 concluídos (scaffold → CLI → API read-only → API com wiring real → frontend scaffold). Backend: 166 testes, ~98% de cobertura, `ruff`/`mypy` limpos. Frontend: 12 testes (Vitest), `tsc`/`oxlint` limpos.
 
 ## Instalação
 
@@ -86,6 +86,21 @@ curl -X POST http://127.0.0.1:8000/match \
 
 `GET /patches`/`GET /mixing-reports` só servem o que já existe em disco — rode `tone-matcher --instrument ...` (CLI) ou `POST /match` (API) primeiro para gerar os arquivos.
 
+## Frontend (app web)
+
+`frontend/` (Vite + React + TypeScript + Tailwind) consome a API acima — nunca fala direto com o pipeline. Ver [`frontend/README.md`](frontend/README.md) para instruções completas.
+
+```bash
+# Backend
+pip install -e ".[webapp]"
+uvicorn webapp_api.main:app --reload
+
+# Frontend (outro terminal)
+cd frontend
+npm install
+npm run dev   # http://localhost:5173
+```
+
 ## Pipeline híbrido de stems
 
 - **Via LOCAL (automática, grátis)**: link do YouTube ou áudio completo → `yt-dlp` baixa o áudio → HTDemucs v4 (Meta) isola `vocals`/`drums`/`bass`/`other` localmente. Roda em modo econômico automaticamente se não houver GPU CUDA disponível (ver aviso no terminal).
@@ -134,7 +149,8 @@ docs/amp_reference_curves/   # curvas de referência espectral por amp (guitarra
 src/tone_matcher/            # pipeline de guitarra/baixo + cli.py (pipeline, dsp, matching, mapping)
 src/keyboard_engine/         # módulo de teclado (indexing, matching, mapping — SoundFonts, indexação semântica)
 src/mixing_engine/           # módulo de mixagem (Ui24R) — gain staging, compressão, aux sends, relatório
-src/webapp_api/              # API HTTP read-only pro frontend (FastAPI) — só lê outputs/, isolada do pipeline
+src/webapp_api/              # API HTTP (FastAPI) para o frontend — GET read-only + POST /match (wiring)
+frontend/                    # app web (Vite+React+TS+Tailwind) — só fala com webapp_api via fetch
 tests/unit/                  # testes unitários (espelham a estrutura de src/)
 ```
 
