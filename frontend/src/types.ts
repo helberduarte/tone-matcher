@@ -45,3 +45,18 @@ export type PatchResponse = PedalPatch | KeyboardPatch
 export function isKeyboardPatch(patch: PatchResponse): patch is KeyboardPatch {
   return 'match' in patch
 }
+
+// Mesmos parâmetros do POST /match da webapp_api (Sprint 11), que por sua
+// vez espelham `tone-matcher --instrument ... --youtube/--input --start --end`.
+export interface MatchRequest {
+  instrument: Instrument
+  youtube_url?: string
+  input_path?: string
+  start?: string
+  end?: string
+}
+
+export interface MatchResponse {
+  result: PatchResponse
+  warning: string | null
+}

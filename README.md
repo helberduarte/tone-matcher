@@ -7,7 +7,7 @@ Workstation inteligente de timbres multi-instrumento: recebe um áudio (multitra
 - **Teclado/Synth** — Roland XPS-10 (controlador MIDI) + Audio Evolution Mobile + biblioteca local de SoundFonts `.sf2`. Indexação **semântica** (nomes de preset via `sf2utils`, sem sintetizar áudio) cruzada por similaridade de texto com tags derivadas do timbre-alvo.
 - **Mixagem** — Soundcraft Ui24R como nó central de saída: sugere fader (dB), compressão de canal e envio de aux (reverb) por instrumento, entregue como relatório Markdown. **Nunca gera/edita arquivos `.show`/`.snapshot`** da mesa (formato proprietário fechado — risco de corromper o hardware em ambiente ao vivo).
 
-> Status: Sprints 0–12 concluídos (scaffold → CLI → API read-only → API com wiring real → frontend scaffold). Backend: 166 testes, ~98% de cobertura, `ruff`/`mypy` limpos. Frontend: 12 testes (Vitest), `tsc`/`oxlint` limpos.
+> Status: Sprints 0–13 concluídos (scaffold → CLI → API read-only → API com wiring real → frontend scaffold → fluxo de análise). **Roadmap do frontend completo.** Backend: 166 testes, ~98% de cobertura, `ruff`/`mypy` limpos. Frontend: 24 testes (Vitest), `tsc`/`oxlint` limpos.
 
 ## Instalação
 
@@ -88,7 +88,7 @@ curl -X POST http://127.0.0.1:8000/match \
 
 ## Frontend (app web)
 
-`frontend/` (Vite + React + TypeScript + Tailwind) consome a API acima — nunca fala direto com o pipeline. Ver [`frontend/README.md`](frontend/README.md) para instruções completas.
+`frontend/` (Vite + React + TypeScript + Tailwind) consome a API acima — nunca fala direto com o pipeline. Duas telas: **Biblioteca** (lista os patches já gerados) e **Analisar** (formulário → `POST /match` → resultado completo, com os avisos de roteamento e de confiança sempre visíveis). Ver [`frontend/README.md`](frontend/README.md) para instruções completas.
 
 ```bash
 # Backend

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { ApiError, fetchHealth, fetchPatch } from './client'
+import { ApiError, fetchHealth, fetchPatch, postMatch } from './client'
 
 function mockFetchOnce(response: { ok: boolean; status: number; json: () => Promise<unknown> }) {
   vi.stubGlobal(
@@ -50,5 +50,41 @@ describe('fetchPatch', () => {
     mockFetchOnce({ ok: false, status: 500, json: async () => ({}) })
 
     await expect(fetchPatch('bass')).rejects.toBeInstanceOf(ApiError)
+  })
+})
+
+describe('postMatch', () => {
+  it('returns the result and warning on success', async () => {
+    const payload = {
+      result: { device: 'NUX MG-30', blocks: [], confidence_score: 0.9, warning: null },
+      warning: null,
+    }
+    mockFetchOnce({ ok: true, status: 200, json: async () => payload })
+
+    const result = await postMatch({ instrument: 'guitar', youtube_url: 'https://youtu.be/x' })
+
+    expect(result).toEqual(payload)
+  })
+
+  it('throws ApiError with the backend detail message on 400', async () => {
+    mockFetchOnce({
+      ok: false,
+      status: 400,
+      json: async () => ({ detail: 'Nenhum preset .sf2 indexado.' }),
+    })
+
+    await expect(postMatch({ instrument: 'keyboard' })).rejects.toMatchObject({
+      status: 400,
+      message: 'Nenhum preset .sf2 indexado.',
+    })
+  })
+
+  it('throws ApiError with a fallback message when the body has no detail', async () => {
+    mockFetchOnce({ ok: false, status: 422, json: async () => ({}) })
+
+    await expect(postMatch({ instrument: 'guitar' })).rejects.toMatchObject({
+      status: 422,
+      message: 'Falha ao analisar (HTTP 422).',
+    })
   })
 })

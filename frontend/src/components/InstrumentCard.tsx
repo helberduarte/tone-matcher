@@ -1,4 +1,6 @@
 import { isKeyboardPatch, type Instrument, type PatchResponse } from '../types'
+import { formatConfidence } from '../utils/format'
+import { Row, WarningBanner } from './primitives'
 
 export type CardStatus = 'loading' | 'empty' | 'error' | 'ready'
 
@@ -14,27 +16,6 @@ const ACCENT_CLASS: Record<Instrument, string> = {
   guitar: 'border-guitar text-guitar',
   bass: 'border-bass text-bass',
   keyboard: 'border-keyboard text-keyboard',
-}
-
-function formatConfidence(score: number): string {
-  return `${Math.round(score * 100)}%`
-}
-
-function Row({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="flex items-baseline justify-between gap-4">
-      <dt className="text-sm text-slate-400">{label}</dt>
-      <dd className="text-sm font-medium text-slate-100">{value}</dd>
-    </div>
-  )
-}
-
-function Warning({ text }: { text: string }) {
-  return (
-    <p className="mt-3 rounded-md bg-amber-950/40 px-2 py-1.5 text-xs text-amber-300" role="alert">
-      ⚠ {text}
-    </p>
-  )
 }
 
 export function InstrumentCard({ instrument, label, status, patch, errorMessage }: InstrumentCardProps) {
@@ -69,14 +50,14 @@ export function InstrumentCard({ instrument, label, status, patch, errorMessage 
             <>
               <Row label="Preset" value={patch.match.preset_name} />
               <Row label="Confiança" value={formatConfidence(patch.match.confidence_score)} />
-              {patch.match.warning && <Warning text={patch.match.warning} />}
+              {patch.match.warning && <WarningBanner text={patch.match.warning} />}
             </>
           ) : (
             <>
               <Row label="Dispositivo" value={patch.device} />
               <Row label="Blocos ativos" value={String(patch.blocks.filter((block) => block.enabled).length)} />
               <Row label="Confiança" value={formatConfidence(patch.confidence_score)} />
-              {patch.warning && <Warning text={patch.warning} />}
+              {patch.warning && <WarningBanner text={patch.warning} />}
             </>
           )}
         </dl>

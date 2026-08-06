@@ -21,10 +21,16 @@ Abre em `http://localhost:5173`. O backend só aceita requisições de `localhos
 
 ```
 src/
-├── api/client.ts        # fetch wrapper tipado — único ponto que fala com a webapp_api
-├── types.ts              # espelho tipado do JSON que a webapp_api devolve (sem lógica)
-├── components/            # componentes de apresentação (InstrumentCard)
-└── screens/                # telas (Library — biblioteca de patches)
+├── api/client.ts          # fetch wrapper tipado — único ponto que fala com a webapp_api
+├── types.ts                # espelho tipado do JSON que a webapp_api devolve (sem lógica)
+├── utils/format.ts          # formatConfidence, compartilhado entre os componentes
+├── components/
+│   ├── primitives.tsx        # Row/WarningBanner — compartilhados
+│   ├── InstrumentCard.tsx     # card compacto (tela Biblioteca)
+│   └── ResultPanel.tsx         # painel completo (tela Analisar — "tela do dispositivo")
+└── screens/
+    ├── Library.tsx            # biblioteca de patches (GET /patches/{instrument})
+    └── Analyze.tsx              # formulário → POST /match → ResultPanel
 ```
 
 ## Testes
