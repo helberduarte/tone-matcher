@@ -12,19 +12,47 @@ interface InstrumentCardProps {
   errorMessage?: string
 }
 
-const ACCENT_CLASS: Record<Instrument, string> = {
-  guitar: 'border-guitar text-guitar',
-  bass: 'border-bass text-bass',
-  keyboard: 'border-keyboard text-keyboard',
+const ACCENT_BORDER_CLASS: Record<Instrument, string> = {
+  guitar: 'border-guitar/40 shadow-[0_0_40px_-22px_var(--color-guitar)]',
+  bass: 'border-bass/40 shadow-[0_0_40px_-22px_var(--color-bass)]',
+  keyboard: 'border-keyboard/40 shadow-[0_0_40px_-22px_var(--color-keyboard)]',
+}
+
+const ACCENT_DOT_CLASS: Record<Instrument, string> = {
+  guitar: 'bg-guitar',
+  bass: 'bg-bass',
+  keyboard: 'bg-keyboard',
+}
+
+const STATUS_LABEL: Record<CardStatus, string> = {
+  loading: 'SCANNING',
+  empty: 'STANDBY',
+  error: 'FAULT',
+  ready: 'READY',
+}
+
+const STATUS_CLASS: Record<CardStatus, string> = {
+  loading: 'text-slate-400',
+  empty: 'text-slate-600',
+  error: 'text-red-400',
+  ready: 'text-emerald-400',
 }
 
 export function InstrumentCard({ instrument, label, status, patch, errorMessage }: InstrumentCardProps) {
   return (
     <div
-      className={`rounded-xl border bg-surface-raised p-5 ${ACCENT_CLASS[instrument]}`}
+      className={`rounded-2xl border bg-surface-raised/80 p-5 backdrop-blur-sm ${ACCENT_BORDER_CLASS[instrument]}`}
       data-testid={`instrument-card-${instrument}`}
     >
-      <h2 className="text-base font-semibold">{label}</h2>
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex items-center gap-2">
+          <span className={`h-1.5 w-1.5 rounded-full ${ACCENT_DOT_CLASS[instrument]}`} aria-hidden="true" />
+          <h2 className="text-base font-semibold text-slate-100">{label}</h2>
+        </div>
+        <span className={`font-mono text-[10px] tracking-widest ${STATUS_CLASS[status]}`}>
+          {STATUS_LABEL[status]}
+        </span>
+      </div>
 
       {status === 'loading' && <p className="mt-3 text-sm text-slate-400">Carregando…</p>}
 

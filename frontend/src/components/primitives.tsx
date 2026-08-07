@@ -5,8 +5,8 @@ interface RowProps {
 
 export function Row({ label, value }: RowProps) {
   return (
-    <div className="flex items-baseline justify-between gap-4">
-      <dt className="text-sm text-slate-400">{label}</dt>
+    <div className="flex items-baseline justify-between gap-4 border-b border-border-subtle/60 py-1.5 last:border-b-0">
+      <dt className="font-mono text-[11px] tracking-wider text-slate-500 uppercase">{label}</dt>
       <dd className="text-sm font-medium text-slate-100">{value}</dd>
     </div>
   )
@@ -18,8 +18,12 @@ interface WarningBannerProps {
 
 export function WarningBanner({ text }: WarningBannerProps) {
   return (
-    <p className="mt-3 rounded-md bg-amber-950/40 px-2 py-1.5 text-xs text-amber-300" role="alert">
-      ⚠ {text}
+    <p
+      className="mt-3 flex items-start gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-300"
+      role="alert"
+    >
+      <span aria-hidden="true">⚠</span>
+      <span>{text}</span>
     </p>
   )
 }

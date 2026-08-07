@@ -60,7 +60,8 @@ export function LibraryScreen() {
 
   return (
     <section>
-      <h1 className="text-2xl font-bold text-slate-100">Biblioteca de patches</h1>
+      <p className="font-mono text-xs tracking-widest text-slate-600 uppercase">LIBRARY.INDEX</p>
+      <h1 className="mt-1 text-2xl font-bold text-slate-100">Biblioteca de patches</h1>
       <p className="mt-1 text-slate-400">Resultado mais recente gerado por instrumento.</p>
 
       <div className="mt-6 grid gap-4 sm:grid-cols-3">

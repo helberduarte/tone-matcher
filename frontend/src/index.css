@@ -1,19 +1,23 @@
 @import "tailwindcss";
 
 @theme {
-  --color-guitar: #f59e0b;
-  --color-guitar-soft: #fde68a;
+  --color-guitar: #ff8a1f;
+  --color-guitar-soft: #ffd39a;
   --color-bass: #22d3ee;
   --color-bass-soft: #a5f3fc;
-  --color-keyboard: #a78bfa;
-  --color-keyboard-soft: #ddd6fe;
-  --color-surface: #05070d;
-  --color-surface-raised: #10141f;
-  --color-border-subtle: #232a3b;
+  --color-keyboard: #b98bff;
+  --color-keyboard-soft: #ded1ff;
+  --color-surface: #030304;
+  --color-surface-raised: #0c0d11;
+  --color-border-subtle: #1c1f26;
+  --font-mono: ui-monospace, "SFMono-Regular", "Cascadia Code", "Roboto Mono", Consolas,
+    "Liberation Mono", monospace;
 }
 
 body {
   margin: 0;
   background-color: var(--color-surface);
+  background-image: radial-gradient(circle at 1px 1px, rgba(255, 255, 255, 0.06) 1px, transparent 0);
+  background-size: 24px 24px;
   color-scheme: dark;
 }
