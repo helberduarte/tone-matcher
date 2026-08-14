@@ -4,6 +4,13 @@
 # Este arquivo é a fonte de verdade consumida por src/tone_matcher/mapping/nux_mg30_mapper.py
 # Nunca hardcode estes valores no Python — sempre carregue este YAML.
 
+# Ficha visual (src/tone_matcher/presentation/knob_card.py): representa
+# param_scale [0,100] como posição de hora (7h→12h→5h). Pesquisa dedicada
+# (2026-08-10) confirmou que a NUX não publica ângulo/curva de
+# potenciômetro para os knobs — são encoders digitais. A notação de hora
+# é uma CONVENÇÃO DE APRESENTAÇÃO (mesma do PDF de referência do usuário),
+# nunca uma especificação mecânica do fabricante.
+
 device: "NUX MG-30"
 firmware: "4.0.3"
 display: true          # a MG-30 tem tela própria — o app espelha essa tela como guia visual

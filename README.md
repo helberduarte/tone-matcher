@@ -7,7 +7,7 @@ Workstation inteligente de timbres multi-instrumento: recebe um áudio (multitra
 - **Teclado/Synth** — Roland XPS-10 (controlador MIDI) + Audio Evolution Mobile + biblioteca local de SoundFonts `.sf2`. Indexação **semântica** (nomes de preset via `sf2utils`, sem sintetizar áudio) cruzada por similaridade de texto com tags derivadas do timbre-alvo.
 - **Mixagem** — Soundcraft Ui24R como nó central de saída: sugere fader (dB), compressão de canal e envio de aux (reverb) por instrumento, entregue como relatório Markdown. **Nunca gera/edita arquivos `.show`/`.snapshot`** da mesa (formato proprietário fechado — risco de corromper o hardware em ambiente ao vivo).
 
-> Status: Sprints 0–13 concluídos (scaffold → CLI → API read-only → API com wiring real → frontend scaffold → fluxo de análise) + orquestração "pacote completo" (`tone-matcher package`). Backend: 174 testes, ~98% de cobertura, `ruff`/`mypy` limpos. Frontend: 24 testes (Vitest), `tsc`/`oxlint` limpos.
+> Status: Sprints 0–13 concluídos (scaffold → CLI → API read-only → API com wiring real → frontend scaffold → fluxo de análise) + orquestração "pacote completo" (`tone-matcher package`) + ficha visual de preset (knob/hora/%) + painel visual com knobs reais no frontend. Backend: 192 testes, ~98% de cobertura, `ruff`/`mypy` limpos. Frontend: 42 testes (Vitest), `tsc`/`oxlint` limpos.
 
 ## Instalação
 
@@ -64,11 +64,13 @@ Se houver um arquivo em uma dessas pastas, ele sempre tem prioridade sobre `--yo
 
 ### Saída
 
-| Instrumento | Arquivo gerado |
-|---|---|
-| Guitarra | `outputs/patches/guitar.json` (`PedalPatch` — blocos da MG-30) |
-| Baixo | `outputs/patches/bass.json` (`PedalPatch` — blocos da Tank-B) |
-| Teclado | `outputs/patches/keyboard/recommendation.json` (preset `.sf2` recomendado + guia de efeitos) |
+| Instrumento | Arquivo gerado | Ficha visual |
+|---|---|---|
+| Guitarra | `outputs/patches/guitar.json` (`PedalPatch` — blocos da MG-30) | `guitar_ficha.md` |
+| Baixo | `outputs/patches/bass.json` (`PedalPatch` — blocos da Tank-B) | `bass_ficha.md` |
+| Teclado | `outputs/patches/keyboard/recommendation.json` (preset `.sf2` recomendado + guia de efeitos) | `keyboard/recommendation_ficha.md` |
+
+**Ficha visual** (`*_ficha.md`): cada knob mostrado como posição de hora (7h–5h) + %, formato pra consultar do lado do equipamento — convenção de apresentação (não spec do fabricante, nenhum dos 3 equipamentos documenta ângulo de knob). O teclado é diferente: o XPS-10 não tem knobs de tom (só o [VOLUME]), então a ficha mostra banco/programa a selecionar por menu + os efeitos do Audio Evolution Mobile.
 
 ## API read-only (para o frontend)
 

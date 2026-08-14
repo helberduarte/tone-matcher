@@ -6,6 +6,13 @@
 # Diferença estrutural chave em relação à NUX MG-30: a Tank-B NÃO tem tela
 # própria. O app do Tone Matcher deve renderizar uma "tela guia" virtual
 # equivalente à do M-EFCS, já que o hardware não oferece esse feedback visual.
+#
+# Por isso a ficha visual (src/tone_matcher/presentation/knob_card.py) é
+# especialmente útil aqui — sem tela, o usuário precisa de uma referência
+# externa pra girar os knobs. A posição de hora (7h→12h→5h) é uma
+# CONVENÇÃO DE APRESENTAÇÃO (mesma do PDF de referência do usuário), não
+# uma especificação mecânica: pesquisa dedicada (2026-08-10) confirmou que
+# a M-VAVE não publica ângulo/curva de potenciômetro para os knobs.
 
 device: "M-VAVE Tank-B"
 display: false          # sem tela própria — app precisa ser a única superfície visual

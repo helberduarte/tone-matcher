@@ -32,6 +32,8 @@ from mixing_engine.gain_staging import suggest_fader_db
 from mixing_engine.models import ChannelMixSuggestion, MixingReport
 from mixing_engine.report_generator import write_report
 
+from keyboard_engine.presentation.preset_card import generate_keyboard_card
+
 from tone_matcher.dsp.dynamics_analysis import rms_db
 from tone_matcher.dsp.feature_extraction import extract_features, load_mono_audio
 from tone_matcher.mapping.base_mapper import load_hardware_spec
@@ -44,12 +46,22 @@ from tone_matcher.models.schemas import AudioFeatures, InputRoute, Instrument, P
 from tone_matcher.pipeline.demucs_separator import separate_stems
 from tone_matcher.pipeline.input_router import route_input
 from tone_matcher.pipeline.youtube_downloader import download_audio
+from tone_matcher.presentation.knob_card import generate_preset_card
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 INPUTS_DIR = PROJECT_ROOT / "inputs"
 OUTPUTS_DIR = PROJECT_ROOT / "outputs"
 DOCS_HARDWARE_SPECS = PROJECT_ROOT / "docs" / "hardware_specs"
 DOCS_AMP_CURVES = PROJECT_ROOT / "docs" / "amp_reference_curves"
+
+def _write_ficha(json_path: Path, content: str) -> Path:
+    """Grava a ficha visual (.md) ao lado do patch .json — mesmo nome,
+    sufixo '_ficha.md'. Nunca falha a escrita do JSON principal por causa
+    da ficha (chamada sempre depois do write do .json)."""
+    ficha_path = json_path.with_name(f"{json_path.stem}_ficha.md")
+    ficha_path.write_text(content, encoding="utf-8")
+    return ficha_path
+
 
 _LOCAL_STEM_FOR_INSTRUMENT: dict[Instrument, str] = {
     Instrument.GUITAR: "other",
@@ -214,6 +226,7 @@ def run_full_package(
                 out_path = OUTPUTS_DIR / "patches" / "guitar.json"
                 out_path.parent.mkdir(parents=True, exist_ok=True)
                 out_path.write_text(patch.model_dump_json(indent=2), encoding="utf-8")
+                _write_ficha(out_path, generate_preset_card(patch, "NUX MG-30"))
                 channel_labels[instrument] = _channel_instrument_label(
                     instrument, _pedal_model_label(patch)
                 )
@@ -222,6 +235,7 @@ def run_full_package(
                 out_path = OUTPUTS_DIR / "patches" / "bass.json"
                 out_path.parent.mkdir(parents=True, exist_ok=True)
                 out_path.write_text(patch.model_dump_json(indent=2), encoding="utf-8")
+                _write_ficha(out_path, generate_preset_card(patch, "M-VAVE Tank-B"))
                 channel_labels[instrument] = _channel_instrument_label(
                     instrument, _pedal_model_label(patch)
                 )
@@ -231,6 +245,7 @@ def run_full_package(
                 out_path.parent.mkdir(parents=True, exist_ok=True)
                 payload = {"match": best_match.model_dump(), "effects_guide": guide.model_dump()}
                 out_path.write_text(json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8")
+                _write_ficha(out_path, generate_keyboard_card(best_match, guide))
                 channel_labels[instrument] = _channel_instrument_label(
                     instrument, best_match.preset_name
                 )
@@ -296,20 +311,26 @@ def match(
         out_path = OUTPUTS_DIR / "patches" / "guitar.json"
         out_path.parent.mkdir(parents=True, exist_ok=True)
         out_path.write_text(patch.model_dump_json(indent=2), encoding="utf-8")
+        ficha_path = _write_ficha(out_path, generate_preset_card(patch, "NUX MG-30"))
         typer.echo(f"Patch salvo em {out_path}")
+        typer.echo(f"Ficha visual salva em {ficha_path}")
     elif instrument == Instrument.BASS:
         patch = run_bass_pipeline(features)
         out_path = OUTPUTS_DIR / "patches" / "bass.json"
         out_path.parent.mkdir(parents=True, exist_ok=True)
         out_path.write_text(patch.model_dump_json(indent=2), encoding="utf-8")
+        ficha_path = _write_ficha(out_path, generate_preset_card(patch, "M-VAVE Tank-B"))
         typer.echo(f"Patch salvo em {out_path}")
+        typer.echo(f"Ficha visual salva em {ficha_path}")
     else:
         best_match, guide = run_keyboard_pipeline(features)
         out_path = OUTPUTS_DIR / "patches" / "keyboard" / "recommendation.json"
         out_path.parent.mkdir(parents=True, exist_ok=True)
         payload = {"match": best_match.model_dump(), "effects_guide": guide.model_dump()}
         out_path.write_text(json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8")
+        ficha_path = _write_ficha(out_path, generate_keyboard_card(best_match, guide))
         typer.echo(f"Recomendação salva em {out_path}")
+        typer.echo(f"Ficha visual salva em {ficha_path}")
 
 
 @app.command()

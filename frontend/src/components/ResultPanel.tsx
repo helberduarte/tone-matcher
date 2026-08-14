@@ -1,5 +1,13 @@
-import { isKeyboardPatch, type Instrument, type PatchResponse } from '../types'
-import { formatConfidence } from '../utils/format'
+import {
+  isKeyboardPatch,
+  type EffectsGuide,
+  type Instrument,
+  type PatchResponse,
+  type PedalBlock,
+  type PedalPatch,
+} from '../types'
+import { clockPosition, formatConfidence, isPercentParam } from '../utils/format'
+import { Knob } from './Knob'
 import { Row, WarningBanner } from './primitives'
 
 interface ResultPanelProps {
@@ -19,25 +27,86 @@ const ACCENT_TEXT_CLASS: Record<Instrument, string> = {
   keyboard: 'text-keyboard',
 }
 
-function BlockRow({ blockId, enabled, params }: { blockId: string; enabled: boolean; params: Record<string, number | string> }) {
-  const paramEntries = Object.entries(params)
+const TAB_ACTIVE_CLASS: Record<Instrument, string> = {
+  guitar: 'border-transparent bg-guitar text-black',
+  bass: 'border-transparent bg-bass text-black',
+  keyboard: 'border-transparent bg-keyboard text-black',
+}
+
+/** Um bloco desligado ou sem params vira um único knob "OFF"/"N/D" — cada
+ * param numérico 0-100% do bloco vira um knob com ponteiro girado (mesma
+ * fórmula de tone_matcher.presentation.knob_card.clock_position); params
+ * não percentuais (ex.: threshold_db, model) viram knob "N/D" com o valor
+ * bruto na legenda — nunca inventa uma hora pra eles. */
+function BlockKnobs({ block }: { block: PedalBlock }) {
+  if (!block.enabled) {
+    return <Knob label="OFF" active={false} percent={0} name={block.block_id} />
+  }
+
+  const entries = Object.entries(block.params)
+  if (entries.length === 0) {
+    return <Knob label="N/D" active={false} percent={0} name={block.block_id} />
+  }
+
   return (
-    <li className="flex items-start justify-between gap-4 border-t border-border-subtle py-2 first:border-t-0">
-      <div className="flex items-center gap-2">
-        <span
-          className={`h-2 w-2 rounded-full ${enabled ? 'bg-emerald-400' : 'bg-slate-700'}`}
-          aria-hidden="true"
-        />
-        <span className={`text-sm font-medium ${enabled ? 'text-slate-100' : 'text-slate-500'}`}>
-          {blockId}
-        </span>
-      </div>
-      {paramEntries.length > 0 && (
-        <span className="text-right text-xs text-slate-400">
-          {paramEntries.map(([key, value]) => `${key}: ${value}`).join(' · ')}
-        </span>
+    <>
+      {entries.map(([key, value]) =>
+        isPercentParam(key, value) ? (
+          <Knob key={key} label={clockPosition(value)} active percent={value} name={key} />
+        ) : (
+          <Knob key={key} label="N/D" active={false} percent={0} name={`${key}: ${value}`} />
+        ),
       )}
-    </li>
+    </>
+  )
+}
+
+function PedalKnobPanel({ patch, instrument }: { patch: PedalPatch; instrument: Instrument }) {
+  return (
+    <>
+      <div className="mt-4 flex flex-wrap gap-4" data-testid="knob-panel">
+        {patch.blocks.map((block) => (
+          <BlockKnobs key={block.block_id} block={block} />
+        ))}
+      </div>
+      <div className="mt-5 flex flex-wrap gap-2">
+        {patch.blocks.map((block) => (
+          <span
+            key={block.block_id}
+            className={`rounded-lg border px-3 py-1 font-mono text-[10px] tracking-wider uppercase ${
+              block.enabled ? TAB_ACTIVE_CLASS[instrument] : 'border-border-subtle text-slate-600'
+            }`}
+          >
+            {block.block_id}
+          </span>
+        ))}
+      </div>
+    </>
+  )
+}
+
+function KeyboardKnobPanel({ guide }: { guide: EffectsGuide }) {
+  return (
+    <div className="mt-4 flex flex-wrap gap-4" data-testid="knob-panel">
+      <Knob
+        label={clockPosition(guide.reverb_mix_pct)}
+        active
+        percent={guide.reverb_mix_pct}
+        name="reverb mix"
+      />
+      <Knob
+        label="N/D"
+        active={false}
+        percent={0}
+        name={`reverb decay: ${guide.reverb_decay_s}s`}
+      />
+      <Knob
+        label="N/D"
+        active={false}
+        percent={0}
+        name={`filtro: ${guide.low_cut_hz}–${guide.high_cut_hz}Hz`}
+      />
+    </div>
   )
 }
 
@@ -60,16 +129,11 @@ export function ResultPanel({ instrument, patch }: ResultPanelProps) {
           </dl>
           {patch.match.warning && <WarningBanner text={patch.match.warning} />}
 
-          <h3 className="mt-6 text-sm font-semibold text-slate-300">Guia de efeitos (Audio Evolution Mobile)</h3>
-          <dl className="mt-3 space-y-2">
-            <Row label="Reverb decay" value={`${patch.effects_guide.reverb_decay_s}s`} />
-            <Row label="Reverb mix" value={`${patch.effects_guide.reverb_mix_pct}%`} />
-            <Row
-              label="Filtro"
-              value={`${patch.effects_guide.low_cut_hz}Hz – ${patch.effects_guide.high_cut_hz}Hz`}
-            />
-          </dl>
-          <p className="mt-3 text-sm text-slate-400">{patch.effects_guide.notes}</p>
+          <h3 className="mt-6 text-sm font-semibold text-slate-300">
+            Audio Evolution Mobile (knob virtual — sem knobs de tom no XPS-10)
+          </h3>
+          <KeyboardKnobPanel guide={patch.effects_guide} />
+          <p className="mt-4 text-sm text-slate-400">{patch.effects_guide.notes}</p>
         </>
       ) : (
         <>
@@ -79,17 +143,8 @@ export function ResultPanel({ instrument, patch }: ResultPanelProps) {
           </dl>
           {patch.warning && <WarningBanner text={patch.warning} />}
 
-          <h3 className="mt-6 text-sm font-semibold text-slate-300">Blocos</h3>
-          <ul className="mt-2">
-            {patch.blocks.map((block) => (
-              <BlockRow
-                key={block.block_id}
-                blockId={block.block_id}
-                enabled={block.enabled}
-                params={block.params}
-              />
-            ))}
-          </ul>
+          <h3 className="mt-6 text-sm font-semibold text-slate-300">Painel</h3>
+          <PedalKnobPanel patch={patch} instrument={instrument} />
         </>
       )}
     </div>

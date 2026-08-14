@@ -208,6 +208,11 @@ def test_cli_match_command_writes_guitar_patch(tmp_path, monkeypatch):
     assert out_path.is_file()
     assert "Patch salvo" in result.stdout
 
+    ficha_path = tmp_path / "patches" / "guitar_ficha.md"
+    assert ficha_path.is_file()
+    assert "NUX MG-30" in ficha_path.read_text(encoding="utf-8")
+    assert "Ficha visual salva" in result.stdout
+
 
 def test_cli_match_command_writes_bass_patch_and_prints_warning(tmp_path, monkeypatch):
     monkeypatch.setattr("tone_matcher.cli.OUTPUTS_DIR", tmp_path)
@@ -222,6 +227,9 @@ def test_cli_match_command_writes_bass_patch_and_prints_warning(tmp_path, monkey
     assert result.exit_code == 0
     assert "[aviso] aviso de teste" in result.stdout
     assert (tmp_path / "patches" / "bass.json").is_file()
+    ficha_path = tmp_path / "patches" / "bass_ficha.md"
+    assert ficha_path.is_file()
+    assert "M-VAVE Tank-B" in ficha_path.read_text(encoding="utf-8")
 
 
 def test_cli_match_command_writes_keyboard_recommendation(tmp_path, monkeypatch):
@@ -240,6 +248,9 @@ def test_cli_match_command_writes_keyboard_recommendation(tmp_path, monkeypatch)
     out_path = tmp_path / "patches" / "keyboard" / "recommendation.json"
     assert out_path.is_file()
     assert "Recomendação salva" in result.stdout
+    ficha_path = tmp_path / "patches" / "keyboard" / "recommendation_ficha.md"
+    assert ficha_path.is_file()
+    assert "Roland XPS-10" in ficha_path.read_text(encoding="utf-8")
 
 
 # ---------- run_full_package (pacote completo) ----------
@@ -282,6 +293,9 @@ def test_run_full_package_all_succeed_generates_three_patches_and_mixing_report(
     assert (tmp_path / "patches" / "guitar.json").is_file()
     assert (tmp_path / "patches" / "bass.json").is_file()
     assert (tmp_path / "patches" / "keyboard" / "recommendation.json").is_file()
+    assert (tmp_path / "patches" / "guitar_ficha.md").is_file()
+    assert (tmp_path / "patches" / "bass_ficha.md").is_file()
+    assert (tmp_path / "patches" / "keyboard" / "recommendation_ficha.md").is_file()
 
     assert result.mixing_report is not None
     assert len(result.mixing_report.channels) == 3

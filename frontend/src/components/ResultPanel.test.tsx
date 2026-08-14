@@ -1,10 +1,10 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { ResultPanel } from './ResultPanel'
 import type { KeyboardPatch, PedalPatch } from '../types'
 
 describe('ResultPanel', () => {
-  it('renders device, confidence, warning and every block for a pedal patch', () => {
+  it('renders device, confidence, warning and a knob per param for a pedal patch', () => {
     const patch: PedalPatch = {
       device: 'NUX MG-30',
       blocks: [
@@ -19,9 +19,14 @@ describe('ResultPanel', () => {
 
     expect(screen.getByText('NUX MG-30')).toBeInTheDocument()
     expect(screen.getByText('86%')).toBeInTheDocument()
-    expect(screen.getByText('GATE')).toBeInTheDocument()
-    expect(screen.getByText('WAH')).toBeInTheDocument()
-    expect(screen.getByText(/threshold_db: -40/)).toBeInTheDocument()
+
+    const knobPanel = screen.getByTestId('knob-panel')
+    // threshold_db não é percentual — vira knob N/D com o valor bruto na legenda
+    expect(within(knobPanel).getByText(/threshold_db: -40/)).toBeInTheDocument()
+    // WAH está desligado — vira um único knob "OFF"
+    expect(within(knobPanel).getByText('WAH')).toBeInTheDocument()
+    expect(within(knobPanel).getByText('OFF')).toBeInTheDocument()
+
     expect(screen.getByRole('alert')).toHaveTextContent('Confiança baixa — ajuste manualmente.')
   })
 
@@ -38,7 +43,22 @@ describe('ResultPanel', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 
-  it('renders preset details and effects guide for a keyboard patch', () => {
+  it('renders a rotated knob (clock label) for a percent param', () => {
+    const patch: PedalPatch = {
+      device: 'NUX MG-30',
+      blocks: [{ block_id: 'AMP', enabled: true, params: { gain: 50 } }],
+      confidence_score: 0.9,
+      warning: null,
+    }
+
+    render(<ResultPanel instrument="guitar" patch={patch} />)
+
+    const knobPanel = screen.getByTestId('knob-panel')
+    expect(within(knobPanel).getByText('12h')).toBeInTheDocument() // 50% -> 12h
+    expect(within(knobPanel).getByText('gain')).toBeInTheDocument()
+  })
+
+  it('renders preset details, menu selection and effects guide for a keyboard patch', () => {
     const patch: KeyboardPatch = {
       match: {
         sf2_path: 'a.sf2',
@@ -50,7 +70,7 @@ describe('ResultPanel', () => {
       },
       effects_guide: {
         reverb_decay_s: 1.2,
-        reverb_mix_pct: 20,
+        reverb_mix_pct: 50,
         low_cut_hz: 80,
         high_cut_hz: 12000,
         notes: 'Aplique manualmente no Audio Evolution Mobile.',
@@ -65,5 +85,10 @@ describe('ResultPanel', () => {
     expect(screen.getByText('0 / 4')).toBeInTheDocument()
     expect(screen.getByText('Aplique manualmente no Audio Evolution Mobile.')).toBeInTheDocument()
     expect(screen.getByRole('alert')).toHaveTextContent('Confiança baixa — trate como ponto de partida.')
+
+    // reverb mix é o único knob virtual do teclado (XPS-10 não tem knobs de tom)
+    const knobPanel = screen.getByTestId('knob-panel')
+    expect(within(knobPanel).getByText('12h')).toBeInTheDocument() // 50% -> 12h
+    expect(within(knobPanel).getByText('reverb mix')).toBeInTheDocument()
   })
 })
