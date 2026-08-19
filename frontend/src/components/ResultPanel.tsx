@@ -92,7 +92,7 @@ function KeyboardKnobPanel({ guide }: { guide: EffectsGuide }) {
         label="N/D"
         active={false}
         percent={0}
-        name={`TB Reverb v4: ${guide.reverb_type}`}
+        name={`TB Reverb v4 — estilo: ${guide.reverb_type} (buscar preset)`}
       />
       <Knob
         label={clockPosition(guide.reverb_mix_pct)}

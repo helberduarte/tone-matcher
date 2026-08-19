@@ -82,7 +82,7 @@ describe('InstrumentCard', () => {
         comp_ratio: 3.0,
         comp_attack_ms: 15,
         comp_release_ms: 100,
-        comp_character: 'Vari-Mu',
+        comp_character: 'Complex',
         notes: 'Aplique manualmente no Audio Evolution Mobile.',
       },
     }

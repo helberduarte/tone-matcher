@@ -79,9 +79,9 @@ def test_build_effects_guide_selects_reverb_type_by_tail_and_brightness(
 @pytest.mark.parametrize(
     ("crest_factor_db", "expected_character", "expected_ratio", "expected_attack_ms"),
     [
-        (14.0, "Opto", 2.5, 30),
-        (8.5, "Vari-Mu", 3.0, 15),
-        (3.0, "VCA", 4.0, 8),
+        (14.0, "Punch", 2.5, 30),
+        (8.5, "Complex", 3.0, 15),
+        (3.0, "Smooth", 4.0, 8),
     ],
 )
 def test_build_effects_guide_recommends_compressor_by_crest_factor(

@@ -78,7 +78,7 @@ describe('ResultPanel', () => {
         comp_ratio: 3.0,
         comp_attack_ms: 15,
         comp_release_ms: 100,
-        comp_character: 'Vari-Mu',
+        comp_character: 'Complex',
         notes: 'Aplique manualmente no Audio Evolution Mobile.',
       },
     }
@@ -96,9 +96,11 @@ describe('ResultPanel', () => {
     const knobPanel = screen.getByTestId('knob-panel')
     expect(within(knobPanel).getByText('12h')).toBeInTheDocument() // 50% -> 12h
     expect(within(knobPanel).getByText('reverb mix')).toBeInTheDocument()
-    expect(within(knobPanel).getByText('TB Reverb v4: Hall')).toBeInTheDocument()
     expect(
-      within(knobPanel).getByText('TB Compressor v4 — Vari-Mu: 3:1, attack 15ms'),
+      within(knobPanel).getByText('TB Reverb v4 — estilo: Hall (buscar preset)'),
+    ).toBeInTheDocument()
+    expect(
+      within(knobPanel).getByText('TB Compressor v4 — Complex: 3:1, attack 15ms'),
     ).toBeInTheDocument()
   })
 })

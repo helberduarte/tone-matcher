@@ -31,12 +31,14 @@ def generate_keyboard_card(match: KeyboardPatchMatch, guide: EffectsGuide) -> st
         "",
         "## Efeitos — Audio Evolution Mobile (ToneBoosters V4)",
         "",
-        f"- **TB Reverb v4 — Type:** {guide.reverb_type}",
+        f'- **TB Reverb v4 — estilo sugerido:** {guide.reverb_type} '
+        f'(busque um preset com esse nome — não é um parâmetro "Type" isolado, o plugin '
+        f'escolhe o algoritmo navegando pela lista de presets, ex.: "Hall - lush reverb")',
         f"- **Reverb mix:** {clock_position(guide.reverb_mix_pct)} — {guide.reverb_mix_pct}%",
         f"- **Reverb decay:** {guide.reverb_decay_s}s",
         f"- **TB EQ v4 — Low Cut (HPF):** {guide.low_cut_hz}Hz",
         f"- **TB EQ v4 — High Cut (LPF):** {guide.high_cut_hz}Hz",
-        f"- **TB Compressor v4 — Character:** {guide.comp_character}",
+        f"- **TB Compressor v4 — modo (Smooth/Punch/Complex):** {guide.comp_character}",
         f"- **Threshold:** {guide.comp_threshold_db}dB · **Ratio:** {guide.comp_ratio}:1 · "
         f"**Attack:** {guide.comp_attack_ms}ms · **Release:** {guide.comp_release_ms}ms",
         "",

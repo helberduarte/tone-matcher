@@ -1,10 +1,14 @@
 # Audio Evolution Mobile — blocos de efeito reais (guia, não parametrização automática)
 #
-# Reconciliado em 2026-08-19 contra manuais reais fornecidos pelo usuário:
-# manual_audio_evolution.md, manual_engenharia_efeitos_audio_evolution.md,
-# toneboosters_v4_audio_evolution.md, guia_roland_xps10_audio_evolution.md
-# (app v5.5.7.x). Substitui a versão anterior, que era só uma estimativa
-# marcada explicitamente como "RANGES ESTIMADOS — a confirmar pelo usuário".
+# Reconciliado em 2026-08-19 contra manuais reais fornecidos pelo usuário
+# (manual_audio_evolution.md, manual_engenharia_efeitos_audio_evolution.md,
+# toneboosters_v4_audio_evolution.md, guia_roland_xps10_audio_evolution.md)
+# e depois CONFIRMADO/CORRIGIDO contra 13 screenshots reais do app (Audio
+# Evolution Mobile 5.0.5.0) organizados pelo usuário em VARIADOS/IMG
+# tonebooster/{AEVO,COMP,EQ,REV}. Os manuais em .md descreviam um conjunto
+# de controles genérico da ToneBoosters que NÃO bate 100% com esta versão
+# do app — os screenshots são a fonte de verdade quando os dois divergem
+# (ex.: Compressor não tem seletor "VCA/Opto/Vari-Mu" como o .md dizia).
 #
 # O app não expõe API/arquivo de preset editável por script — a saída daqui
 # é sempre um GUIA textual/JSON pro usuário digitar manualmente no app, nunca
@@ -19,28 +23,46 @@ plugin_suite: "ToneBoosters V4 (TB EQ v4, TB Reverb v4, TB Compressor v4) + efei
 effect_blocks:
   reverb:
     plugin: "TB Reverb v4"
+    ui_confirmed_via: "REV/tb_reverb_v4_screenshot1 + AEVO/aevo_screenshot-(1) — mesmo preset ('Hall - lush reverb'/'Honey lust'/'Persimmon') capturado em 2 layouts (compacto e 'Expert settings')"
+    selection_note: >-
+      Não existe um parâmetro discreto "Type" — o algoritmo de reverb é
+      escolhido navegando pela lista de PRESETS do plugin (ex.: "Hall - lush
+      reverb", ◀▶ no topo da tela). `reverb_type` aqui é uma sugestão de
+      ESTILO pra buscar entre os presets (ex.: procurar um preset com "Hall"
+      no nome), não o nome literal de um controle.
     selection_signal: "reverb_tail_s (cauda medida) + brilho espectral (band_energy_ratio.brilliance)"
-    types:
+    style_hints:
       - { id: spring, name: "Spring", character: "Tanque de mola — ambiência curta e metálica" }
       - { id: room, name: "Room", character: "Sala de estúdio — ambiência curta/média" }
       - { id: plate, name: "Plate", character: "Placa de metal vintage — densa e brilhante" }
       - { id: hall, name: "Hall", character: "Salão de concerto — cauda longa" }
       - { id: cathedral, name: "Cathedral", character: "Igreja — sustentação extrema (Ambient/Worship, acima de 20s)" }
-    params:
-      decay_s: { range: [0.1, 20.0], source: "medido (reverb_tail_s)" }
-      mix_pct: { range: [0, 100], source: "medido (proporção da cauda)" }
+    params_confirmed_in_screenshot:
+      decay_s: { range: [0.1, 20.0], source: "medido (reverb_tail_s)", ui_label: "Decay (visão 'Expert') / Size (visão compacta) — mesmo valor nas duas telas" }
+      mix_pct: { range: [0, 100], source: "medido (proporção da cauda)", ui_label: "Wet" }
       pre_delay_ms:
+        ui_label: "Delay"
+        range: [0, 300]
         note: "Não medido — sem sinal de reflexão inicial isolado. Recomendação de partida: 15-25ms (evita embolar o ataque, especialmente em patches percussivos)."
-      damping:
-        note: "Não medido. Recomendação de partida: médio — mais damping em timbres já brilhantes, menos em timbres escuros."
-      diffusion:
-        note: "Não medido. Recomendação de partida: médio."
-      dry_wet_db:
-        note: "Se o plugin for usado em Insert (direto no canal), balancear Dry/Wet. Se usado em Aux/Bus compartilhado, Dry em -inf e Wet em 0dB (recomendação do manual)."
+      width_pct:
+        ui_label: "Width"
+        note: "Não medido. 100% (estéreo total) é o padrão observado no preset de referência."
+      density_mass_pct:
+        ui_label: "Density (visão 'Expert') / Mass (visão compacta)"
+        note: "Não medido. Recomendação de partida: alto (~100%) — denso, sem repetições discretas perceptíveis."
+      depth_pct:
+        ui_label: "Depth"
+        note: "Não medido. Recomendação de partida: médio (~50%)."
+      compres_pct:
+        ui_label: "Compres (visão 'Expert') / Comp (visão compacta)"
+        note: "Compressão interna aplicada à cauda do reverb (não é o TB Compressor v4). Não medido. Recomendação de partida: baixo (~10%)."
+    sub_pages_catalog_only: ["EQ", "Decay", "Gate", "LFO", "Shim"]
 
   eq:
     plugin: "TB EQ v4"
-    note: "Paramétrico real de até 16 bandas. Só recomendamos os 2 filtros com sinal medido (low_cut/high_cut) — as demais 14 bandas exigiriam detecção de ressonância/pico que o projeto não tem (mesma filosofia de nunca inventar o que não dá pra medir)."
+    ui_confirmed_via: "EQ/tb_equalizer_v4_screenshot1 — banda 'High shelf A' selecionada, F=8000Hz Q=2.42 Gain=9.2dB"
+    note: "Paramétrico real de até 16 bandas (confirmado: gráfico com nós arrastáveis, cartão por banda mostra Frequência/Q/Gain). Só recomendamos os 2 filtros com sinal medido (low_cut/high_cut) — as demais 14 bandas exigiriam detecção de ressonância/pico que o projeto não tem (mesma filosofia de nunca inventar o que não dá pra medir)."
+    band_card_format: "cada banda mostra: nome (ex. 'High shelf A'), F (Hz), Q, Gain (dB), toggle Linked, power/bypass"
     filters_recommended:
       - { id: low_cut, name: "Low Cut (High Pass Filter)", param: "low_cut_hz", source: "medido (band_energy_ratio.bass)" }
       - { id: high_cut, name: "High Cut (Low Pass Filter)", param: "high_cut_hz", source: "medido (band_energy_ratio.brilliance)" }
@@ -53,24 +75,41 @@ effect_blocks:
 
   compressor:
     plugin: "TB Compressor v4"
+    ui_confirmed_via: "COMP/tb_compressor_v4_screenshot-(1..4) — 4 capturas reais (Master/Bass, presets diferentes), todas com o mesmo conjunto de controles"
+    correction_note: >-
+      manual_engenharia_efeitos_audio_evolution.md e toneboosters_v4_audio_evolution.md
+      descreviam um seletor "Character: VCA/Opto/Vari-Mu" que NÃO existe nesta
+      versão do plugin — os 4 screenshots reais não mostram esse controle em
+      nenhum lugar. O controle real equivalente (modo de detecção, ciclado
+      com ◀▶ entre os knobs Knee e Hold) tem 3 valores confirmados nos
+      screenshots: "Smooth", "Punch", "Complex". `comp_character` foi
+      corrigido em 2026-08-19 pra usar esses nomes reais.
     selection_signal: "crest_factor_db (dinâmica/saturação já medida — mesmo sinal usado no CMP da MG-30/Tank-B)"
     characters:
-      - { id: opto, name: "Opto", character: "Lento, suave, musical — preserva dinâmica/punch" }
-      - { id: vca, name: "VCA", character: "Rápido, limpo, preciso" }
-      - { id: vari_mu, name: "Vari-Mu", character: "Quente, vintage, adiciona harmônicos sutis" }
+      - { id: punch, name: "Punch", character: "Ataque lento, preserva o transiente inicial — usado quando o timbre é dinâmico" }
+      - { id: smooth, name: "Smooth", character: "Ataque rápido, controle liso — usado quando o timbre já é denso/sustentado" }
+      - { id: complex, name: "Complex", character: "Modo intermediário/adaptativo — meio-termo entre Punch e Smooth" }
     params:
       threshold_db:
-        note: "Não medido (sem detecção de pico/RMS absoluto disponível) — -18dB é um ponto de partida seguro e musical."
+        note: "Não medido (sem detecção de pico/RMS absoluto disponível) — -18dB é um ponto de partida seguro e musical. Range real observado nos screenshots: -37.3dB a -17.6dB conforme a faixa."
       ratio:
         range: ["2:1", "10:1+"]
-        source: "derivado do crest factor — dinâmico usa ratio suave (2.5:1-3:1), denso usa ratio mais firme (4:1)"
+        source: "derivado do crest factor — dinâmico usa ratio suave (2.5:1-3:1), denso usa ratio mais firme (4:1). Screenshots mostram até 6:1 em uso real."
       attack_ms:
         range: [0.1, 50]
         source: "derivado do crest factor — dinâmico usa ataque lento (preserva o punch/transiente inicial), denso usa ataque rápido (controle, já não tem transiente a proteger)"
       release_ms:
         note: "Não medido — sem análise de tempo/BPM disponível. Ponto de partida por faixa de dinâmica, ajustar conforme bombeamento (pump) perceptível."
       makeup_gain_db:
+        ui_label: "Make up"
         note: "Ajustar manualmente após ouvir o resultado da compressão — não há alvo de loudness definido aqui."
+    params_catalog_only:
+      range_db: "Faixa de atuação da redução de ganho (visto: 30-60dB) — relevante em modo Upward."
+      knee_db: "Transição da compressão ao redor do Threshold (visto: 0-15dB)."
+      hold_ms: "Tempo mínimo de sustentação da redução antes de soltar (visto: 2-3ms)."
+      amount_pct: "Mistura paralela do efeito de compressão (100% = full wet, visto sempre em 100% nos exemplos)."
+      toggles: ["Audition", "Upward", "Auto", "Lookahead", "Adaptive", "Bypass"]
+      tabs: ["Sidechain", "Zones", "VU"]
 
   delay:
     plugin: "Delay nativo"

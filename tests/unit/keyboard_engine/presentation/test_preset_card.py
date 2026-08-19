@@ -26,7 +26,7 @@ def _guide(**overrides) -> EffectsGuide:
         comp_ratio=3.0,
         comp_attack_ms=15,
         comp_release_ms=100,
-        comp_character="Vari-Mu",
+        comp_character="Complex",
         notes="Aplique manualmente no Audio Evolution Mobile.",
     )
     defaults.update(overrides)
@@ -59,10 +59,10 @@ def test_card_shows_raw_hz_and_seconds_without_clock_conversion():
 
 
 def test_card_shows_reverb_type_and_compressor_character():
-    card = generate_keyboard_card(_match(), _guide(reverb_type="Cathedral", comp_character="Opto"))
+    card = generate_keyboard_card(_match(), _guide(reverb_type="Cathedral", comp_character="Punch"))
 
     assert "Cathedral" in card
-    assert "Opto" in card
+    assert "Punch" in card
     assert "TB Reverb v4" in card
     assert "TB Compressor v4" in card
 

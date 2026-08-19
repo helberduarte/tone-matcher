@@ -79,10 +79,10 @@ def _compressor_release_ms(crest: float) -> int:
 
 def _compressor_character(crest: float) -> str:
     if crest >= _HIGH_CREST_DB:
-        return "Opto"
+        return "Punch"
     if crest <= _LOW_CREST_DB:
-        return "VCA"
-    return "Vari-Mu"
+        return "Smooth"
+    return "Complex"
 
 
 def build_effects_guide(features: AudioFeatures) -> EffectsGuide:
