@@ -133,8 +133,7 @@ Estes itens estão marcados `TODO`/`estimado` nos arquivos e não bloqueiam o us
 
 - [`config.json`](config.json) — `input_list` da Ui24R (mapeamento de canais é só um exemplo ilustrativo).
 - [`docs/hardware_specs/soundcraft_ui24r_spec.yaml`](docs/hardware_specs/soundcraft_ui24r_spec.yaml) — faixa real de fader (dB).
-- [`docs/hardware_specs/audio_evolution_effects.yaml`](docs/hardware_specs/audio_evolution_effects.yaml) — nomes/ranges reais dos efeitos do Audio Evolution Mobile.
-- [`docs/hardware_specs/ir_sources.yaml`](docs/hardware_specs/ir_sources.yaml) — caminho local da biblioteca externa de IRs (Google Drive).
+- [`docs/hardware_specs/ir_sources.yaml`](docs/hardware_specs/ir_sources.yaml) — caminho local da biblioteca externa de IRs e timbres `.sf2`/`.wav`/`.mp3` (Google Drive).
 
 ## Troubleshooting
 

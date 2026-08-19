@@ -1,3 +1,5 @@
+import pytest
+
 from keyboard_engine.mapping.audio_evolution_mapper import build_effects_guide
 from tone_matcher.models.schemas import AudioFeatures
 
@@ -48,3 +50,52 @@ def test_build_effects_guide_notes_that_delay_is_not_estimated():
     guide = build_effects_guide(_features())
 
     assert "delay" in guide.notes.lower()
+
+
+@pytest.mark.parametrize(
+    ("reverb_tail_s", "brilliance", "expected_type"),
+    [
+        (0.1, 0.1, "Spring"),
+        (0.3, 0.1, "Room"),
+        (0.7, 0.3, "Plate"),
+        (0.7, 0.1, "Room"),
+        (2.0, 0.1, "Hall"),
+        (5.0, 0.1, "Cathedral"),
+    ],
+)
+def test_build_effects_guide_selects_reverb_type_by_tail_and_brightness(
+    reverb_tail_s, brilliance, expected_type
+):
+    features = _features(
+        reverb_tail_s=reverb_tail_s,
+        band_energy_ratio={"bass": 0.25, "mid": 0.25, "presence": 0.25 - brilliance, "brilliance": brilliance},
+    )
+
+    guide = build_effects_guide(features)
+
+    assert guide.reverb_type == expected_type
+
+
+@pytest.mark.parametrize(
+    ("crest_factor_db", "expected_character", "expected_ratio", "expected_attack_ms"),
+    [
+        (14.0, "Opto", 2.5, 30),
+        (8.5, "Vari-Mu", 3.0, 15),
+        (3.0, "VCA", 4.0, 8),
+    ],
+)
+def test_build_effects_guide_recommends_compressor_by_crest_factor(
+    crest_factor_db, expected_character, expected_ratio, expected_attack_ms
+):
+    guide = build_effects_guide(_features(crest_factor_db=crest_factor_db))
+
+    assert guide.comp_character == expected_character
+    assert guide.comp_ratio == expected_ratio
+    assert guide.comp_attack_ms == expected_attack_ms
+
+
+def test_build_effects_guide_compressor_threshold_is_a_fixed_starting_point():
+    dynamic = build_effects_guide(_features(crest_factor_db=14.0))
+    dense = build_effects_guide(_features(crest_factor_db=3.0))
+
+    assert dynamic.comp_threshold_db == dense.comp_threshold_db == -18.0

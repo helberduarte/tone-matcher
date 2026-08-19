@@ -73,10 +73,16 @@ describe('InstrumentCard', () => {
         warning: null,
       },
       effects_guide: {
+        reverb_type: 'Room',
         reverb_decay_s: 1.2,
         reverb_mix_pct: 20,
         low_cut_hz: 80,
         high_cut_hz: 12000,
+        comp_threshold_db: -18.0,
+        comp_ratio: 3.0,
+        comp_attack_ms: 15,
+        comp_release_ms: 100,
+        comp_character: 'Vari-Mu',
         notes: 'Aplique manualmente no Audio Evolution Mobile.',
       },
     }

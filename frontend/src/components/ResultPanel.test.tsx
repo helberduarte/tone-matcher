@@ -69,10 +69,16 @@ describe('ResultPanel', () => {
         warning: 'Confiança baixa — trate como ponto de partida.',
       },
       effects_guide: {
+        reverb_type: 'Hall',
         reverb_decay_s: 1.2,
         reverb_mix_pct: 50,
         low_cut_hz: 80,
         high_cut_hz: 12000,
+        comp_threshold_db: -18.0,
+        comp_ratio: 3.0,
+        comp_attack_ms: 15,
+        comp_release_ms: 100,
+        comp_character: 'Vari-Mu',
         notes: 'Aplique manualmente no Audio Evolution Mobile.',
       },
     }
@@ -86,9 +92,13 @@ describe('ResultPanel', () => {
     expect(screen.getByText('Aplique manualmente no Audio Evolution Mobile.')).toBeInTheDocument()
     expect(screen.getByRole('alert')).toHaveTextContent('Confiança baixa — trate como ponto de partida.')
 
-    // reverb mix é o único knob virtual do teclado (XPS-10 não tem knobs de tom)
+    // reverb mix é o único knob virtual com % do teclado (XPS-10 não tem knobs de tom)
     const knobPanel = screen.getByTestId('knob-panel')
     expect(within(knobPanel).getByText('12h')).toBeInTheDocument() // 50% -> 12h
     expect(within(knobPanel).getByText('reverb mix')).toBeInTheDocument()
+    expect(within(knobPanel).getByText('TB Reverb v4: Hall')).toBeInTheDocument()
+    expect(
+      within(knobPanel).getByText('TB Compressor v4 — Vari-Mu: 3:1, attack 15ms'),
+    ).toBeInTheDocument()
   })
 })

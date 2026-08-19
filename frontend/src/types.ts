@@ -28,10 +28,16 @@ export interface KeyboardMatch {
 }
 
 export interface EffectsGuide {
+  reverb_type: string
   reverb_decay_s: number
   reverb_mix_pct: number
   low_cut_hz: number
   high_cut_hz: number
+  comp_threshold_db: number
+  comp_ratio: number
+  comp_attack_ms: number
+  comp_release_ms: number
+  comp_character: string
   notes: string
 }
 

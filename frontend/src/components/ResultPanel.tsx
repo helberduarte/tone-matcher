@@ -89,6 +89,12 @@ function KeyboardKnobPanel({ guide }: { guide: EffectsGuide }) {
   return (
     <div className="mt-4 flex flex-wrap gap-4" data-testid="knob-panel">
       <Knob
+        label="N/D"
+        active={false}
+        percent={0}
+        name={`TB Reverb v4: ${guide.reverb_type}`}
+      />
+      <Knob
         label={clockPosition(guide.reverb_mix_pct)}
         active
         percent={guide.reverb_mix_pct}
@@ -104,7 +110,13 @@ function KeyboardKnobPanel({ guide }: { guide: EffectsGuide }) {
         label="N/D"
         active={false}
         percent={0}
-        name={`filtro: ${guide.low_cut_hz}–${guide.high_cut_hz}Hz`}
+        name={`TB EQ v4 — Low/High Cut: ${guide.low_cut_hz}–${guide.high_cut_hz}Hz`}
+      />
+      <Knob
+        label="N/D"
+        active={false}
+        percent={0}
+        name={`TB Compressor v4 — ${guide.comp_character}: ${guide.comp_ratio}:1, attack ${guide.comp_attack_ms}ms`}
       />
     </div>
   )

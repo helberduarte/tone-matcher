@@ -17,10 +17,16 @@ def _match(**overrides) -> KeyboardPatchMatch:
 
 def _guide(**overrides) -> EffectsGuide:
     defaults = dict(
+        reverb_type="Hall",
         reverb_decay_s=1.2,
         reverb_mix_pct=50,
         low_cut_hz=80,
         high_cut_hz=12000,
+        comp_threshold_db=-18.0,
+        comp_ratio=3.0,
+        comp_attack_ms=15,
+        comp_release_ms=100,
+        comp_character="Vari-Mu",
         notes="Aplique manualmente no Audio Evolution Mobile.",
     )
     defaults.update(overrides)
@@ -50,6 +56,15 @@ def test_card_shows_raw_hz_and_seconds_without_clock_conversion():
     assert "80" in card
     assert "12000" in card
     assert "1.2" in card
+
+
+def test_card_shows_reverb_type_and_compressor_character():
+    card = generate_keyboard_card(_match(), _guide(reverb_type="Cathedral", comp_character="Opto"))
+
+    assert "Cathedral" in card
+    assert "Opto" in card
+    assert "TB Reverb v4" in card
+    assert "TB Compressor v4" in card
 
 
 def test_card_shows_notes_and_warning_when_present():

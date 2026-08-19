@@ -34,12 +34,19 @@ class KeyboardPatchMatch(BaseModel):
 
 
 class EffectsGuide(BaseModel):
-    """Guia de efeitos de ambiência para o Audio Evolution Mobile (aplicação manual)."""
+    """Guia de efeitos reais do Audio Evolution Mobile (ToneBoosters V4 + nativos),
+    para aplicação manual — o app não expõe API de preset editável por script."""
 
     model_config = ConfigDict(frozen=True)
 
+    reverb_type: str
     reverb_decay_s: float
     reverb_mix_pct: int
     low_cut_hz: int
     high_cut_hz: int
+    comp_threshold_db: float
+    comp_ratio: float
+    comp_attack_ms: int
+    comp_release_ms: int
+    comp_character: str
     notes: str
