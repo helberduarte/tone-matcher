@@ -21,10 +21,10 @@ def _features(*, crest_factor_db: float, bass=0.25, mid=0.25, presence=0.25, bri
     ("crest_factor_db", "expected_style", "expected_slot"),
     [
         (14.0, "clean_solid_state", 1),
-        (9.5, "vintage_tube", 2),
-        (7.0, "rock_classic", 4),
-        (5.0, "overdrive_bass", 5),
-        (3.0, "distortion_bass", 6),
+        (9.5, "vintage_tube", 5),
+        (7.0, "rock_classic", 2),
+        (5.0, "overdrive_bass", 8),
+        (3.0, "distortion_bass", 4),
     ],
 )
 def test_classify_style_by_crest_factor(crest_factor_db, expected_style, expected_slot):
@@ -42,7 +42,7 @@ def test_classify_style_detects_modern_slap_from_spectral_shape():
     result = classify_style(features)
 
     assert result.style == "modern_slap"
-    assert result.slot == 3
+    assert result.slot == 9
 
 
 def test_classify_style_detects_fuzz_from_bass_heavy_low_crest():
@@ -51,7 +51,7 @@ def test_classify_style_detects_fuzz_from_bass_heavy_low_crest():
     result = classify_style(features)
 
     assert result.style == "fuzz_bass"
-    assert result.slot == 7
+    assert result.slot == 4
 
 
 def test_classify_style_falls_back_to_synth_bass():
@@ -60,7 +60,7 @@ def test_classify_style_falls_back_to_synth_bass():
     result = classify_style(features)
 
     assert result.style == "synth_bass"
-    assert result.slot == 8
+    assert result.slot == 7
 
 
 def test_eq_percent_is_quantized_in_steps_of_ten_and_bounded():
@@ -72,9 +72,3 @@ def test_eq_percent_is_quantized_in_steps_of_ten_and_bounded():
         assert 0 <= value <= 100
         assert value % 10 == 0
     assert set(result.eq_percent) == {"bass", "middle", "treble"}
-
-
-def test_classify_style_never_auto_selects_the_custom_user_slot():
-    for crest_factor_db in (14.0, 9.5, 7.0, 5.0, 3.0, 1.5):
-        result = classify_style(_features(crest_factor_db=crest_factor_db))
-        assert result.slot != 9

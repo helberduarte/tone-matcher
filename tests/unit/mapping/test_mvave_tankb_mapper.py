@@ -44,15 +44,6 @@ def test_map_to_tankb_names_preamp_from_hardware_spec():
     assert preamp_block.params["slot"] == 4
 
 
-def test_map_to_tankb_never_selects_slot_nine_even_if_style_match_did():
-    style_match = _style_match(style="custom_user", slot=9)
-
-    patch = map_to_tankb(_features(), style_match, HARDWARE_SPEC)
-
-    preamp_block = next(b for b in patch.blocks if b.block_id == "PREAMP_EQ")
-    assert preamp_block.params["slot"] != 9
-
-
 def test_map_to_tankb_propagates_eq_percent_from_style_match():
     style_match = _style_match(eq_percent={"bass": 70, "middle": 20, "treble": 10})
 

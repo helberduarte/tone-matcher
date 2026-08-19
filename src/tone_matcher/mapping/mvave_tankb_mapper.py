@@ -1,9 +1,8 @@
 """Traduz AudioFeatures + StyleMatch para um PedalPatch da M-VAVE Tank-B.
 
 Consome docs/hardware_specs/mvave_tankb_blocks.yaml — nunca hardcoded.
-Nunca escreve automaticamente no slot 9 (custom_user), mesmo que algo
-upstream sugira isso por engano — é reservado para perfil carregado
-manualmente pelo usuário.
+Os 9 slots de preamp são todos modelos fixos nomeados (não há slot de
+usuário no PREAMP — só no IR CAB) — ver style_classifier.py.
 """
 
 from __future__ import annotations
@@ -16,8 +15,7 @@ from tone_matcher.models.schemas import AudioFeatures, PedalBlock, PedalPatch, S
 _MIN_CREST_DB = 0.0
 _MAX_CREST_DB = 20.0
 _REVERB_TAIL_CAP_S = 1.5
-_CUSTOM_USER_SLOT = 9
-_FALLBACK_SLOT = 1
+_FALLBACK_SLOT = 1  # slot padrão do bloco IR_CAB — ainda sem lógica de seleção de IR
 
 
 def _find_preamp_name(slot: int, hardware_spec: dict[str, Any]) -> str:
@@ -37,7 +35,7 @@ def map_to_tankb(
     style_match: StyleMatch,
     hardware_spec: dict[str, Any],
 ) -> PedalPatch:
-    slot = _FALLBACK_SLOT if style_match.slot == _CUSTOM_USER_SLOT else style_match.slot
+    slot = style_match.slot
     sustain = _compressor_sustain_percent(features)
     reverb_ratio = min(features.reverb_tail_s, _REVERB_TAIL_CAP_S) / _REVERB_TAIL_CAP_S
 

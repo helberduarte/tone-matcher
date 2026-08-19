@@ -44,53 +44,62 @@ compressor:
 
 # ---------------------------------------------------------------------------
 # 3. Preamp — 9 slots numéricos de amp sim
+# Reconciliado em 2026-08-19 contra manual_efeitos_amplificadores_tank-b.md
+# (transcrição do usuário). A versão anterior usava rótulos de estilo
+# inventados (não os nomes reais do seletor físico 1-9) e tratava o slot 9
+# como "reservado pro usuário, nunca auto-selecionado" — o manual mostra que
+# os 9 slots são todos modelos fixos nomeados (slot 9 = "B-Slap", um preset
+# real). Não existe slot de preamp carregável pelo usuário na Tank-B — esse
+# conceito existe só no bloco IR CAB (ver abaixo), 3 slots configuráveis.
+# `id` mantém a categoria semântica usada por matching/style_classifier.py;
+# `name`/`based_on`/`character` são os dados reais do manual.
 # ---------------------------------------------------------------------------
 preamp_slots:
   - slot: 1
     id: clean_solid_state
-    name: "AMP 1 — Clean/Solid State"
-    based_on: "Alembic F-2B"
-    character: "Som limpo e cristalino"
+    name: "Agula"
+    based_on: "Aguilar DB751"
+    character: "Timbre de estúdio Hi-Fi — graves encorpados e limpos, médios presentes e definidos"
   - slot: 2
-    id: vintage_tube
-    name: "AMP 2 — Vintage Tube"
-    based_on: "Fender Bassman"
-    character: "Som quente com leve saturação"
-  - slot: 3
-    id: modern_slap
-    name: "AMP 3 — Modern Slap"
-    based_on: null
-    character: "Médios cavados, agudos brilhantes"
-  - slot: 4
     id: rock_classic
-    name: "AMP 4 — Rock Classic"
+    name: "Ampg SVT"
     based_on: "Ampeg SVT"
-    character: "Encorpado, focado em rock e gospel worship"
-  - slot: 5
-    id: overdrive_bass
-    name: "AMP 5 — Overdrive Bass"
-    based_on: "Darkglass B3K (saturação leve)"
-    character: "Saturação de ganho médio"
-  - slot: 6
+    character: "Cabeçote de rock mais clássico — agressivo, pegada rústica nos médios-graves, saturação de válvula"
+  - slot: 3
+    id: jazz_fusion
+    name: "DavEend"
+    based_on: "David Eden WT800"
+    character: "Moderno e cirúrgico — headroom limpo, definição cristalina de notas rápidas (jazz/fusion). Não alcançado pela árvore de decisão atual — sem sinal de AudioFeatures que o distinga dos demais."
+  - slot: 4
     id: distortion_bass
-    name: "AMP 6 — Distortion Bass"
-    based_on: null
-    character: "Distorção pesada, rock moderno/metal"
+    name: "DgD"
+    based_on: "Darkglass Microtubes B7K / X Ultra"
+    character: "High-Gain moderno (Metal/Core) — distorção agressiva e comprimida, graves focados, ataque estalado. Também usado para o estilo 'fuzz_bass' (crest factor extremo) — não há modelo de fuzz dedicado nos 9 reais."
+  - slot: 5
+    id: vintage_tube
+    name: "FdBman"
+    based_on: "Fender Bassman"
+    character: "Vintage anos 60 — redondo, macio, aveludado (Blues/Soul/Rock Clássico)"
+  - slot: 6
+    id: british_punch
+    name: "Marshall 50 Bass"
+    based_on: "Marshall 50W Bass"
+    character: "Punch britânico — médios agressivos, saturação leve e elástica ao toque de palheta. Não alcançado pela árvore de decisão atual."
   - slot: 7
-    id: fuzz_bass
-    name: "AMP 7 — Fuzz Bass"
-    based_on: "Big Muff Pi Bass"
-    character: "Saturação vintage"
-  - slot: 8
     id: synth_bass
-    name: "AMP 8 — Synth Bass"
+    name: "B-Clean"
     based_on: null
-    character: "Filtro de sintetizador/envelope — linhas funk/eletrônicas"
+    character: "Headroom linear infinito — ganho mais puro possível, ideal pra Slap limpo e dinâmico. Usado como fallback de baixa confiança do classificador — não há modelo de synth-bass/envelope filter dedicado nos 9 reais."
+  - slot: 8
+    id: overdrive_bass
+    name: "B-Drive"
+    based_on: null
+    character: "Crunch Bass — distorção suave de ganho médio, harmônicos extras"
   - slot: 9
-    id: custom_user
-    name: "AMP 9 — Custom/User Slot"
+    id: modern_slap
+    name: "B-Slap"
     based_on: null
-    character: "Slot livre para perfil de pré-amp externo carregado pelo usuário"
+    character: "EQ em V (graves/agudos impulsionados, médios atenuados) — respostas estaladas e percussivas"
 
 preamp_params:
   gain:   { range: [0, 100], unit: "%" }
@@ -99,7 +108,10 @@ preamp_params:
   treble: { range: [0, 100], unit: "%" }
 
 # ---------------------------------------------------------------------------
-# 4. Modulation — um efeito ativo por preset (seletor de modo)
+# 4. Modulation — um efeito ativo por preset (seletor físico rotativo de 3
+#    setores: Chorus/Phaser/Pitch Shifter — na transição exata entre
+#    setores, o bloco MOD fica desligado). Faltava o Pitch Shifter aqui
+#    (reconciliado em 2026-08-19 contra o manual).
 # ---------------------------------------------------------------------------
 modulation:
   modes:
@@ -113,6 +125,11 @@ modulation:
       params:
         rate:  { range: [0, 100], unit: "%" }
         depth: { range: [0, 100], unit: "%" }
+    - id: pitch_shifter
+      name: "Pitch Shifter"
+      params:
+        mix: { range: [0, 100], unit: "%" }
+      notes: "Intervalo harmônico é fixo, escolhido pelo setor 3 do knob MOD FX2 — não é uma % contínua, sem parâmetro numérico correspondente."
 
 # ---------------------------------------------------------------------------
 # 5. Space — um efeito ativo por preset (seletor de modo)
@@ -131,51 +148,55 @@ space:
         level: { range: [0, 100], unit: "%" }
 
 # ---------------------------------------------------------------------------
-# 6. IR Cab — 9 slots (4 de fábrica + 5 configuráveis)
+# 6. IR Cab — 8 slots (5 de fábrica + 3 configuráveis via "Gerenciador de IR"
+#    do app, que carrega .wav de terceiros nos slots 6/7/8). Reconciliado em
+#    2026-08-19 — versão anterior tinha 9 slots (4+5) com nomes genéricos;
+#    o manual confirma 8 slots (5+3) com nomes reais.
 # ---------------------------------------------------------------------------
 ir_cab_slots:
   - slot: 1
-    id: clean_1x15
-    name: "IR 1 — 1x15 Clean Cabinet"
+    id: agula_410
+    name: "Agula 410"
+    based_on: "Aguilar 4x10\""
     factory: true
+    character: "Resposta definida, rápida e moderna"
   - slot: 2
-    id: warm_2x10
-    name: "IR 2 — 2x10 Warm Cabinet"
+    id: ampg_svt_410
+    name: "Ampg SVT 410"
+    based_on: "Ampeg SVT 4x10\""
     factory: true
+    character: "Foco nos médios-graves clássicos do rock"
   - slot: 3
-    id: modern_4x10
-    name: "IR 3 — 4x10 Modern Cabinet"
+    id: daveend_d410
+    name: "DavEend D410"
+    based_on: "David Eden 4x10\""
     factory: true
+    character: "Extrema fidelidade de agudos e brilho"
   - slot: 4
-    id: ampeg_classic_8x10
-    name: "IR 4 — 8x10 Ampeg Classic Cabinet"
+    id: dgd_210c
+    name: "DgD 210C"
+    based_on: "Darkglass 2x10\""
     factory: true
+    character: "Resposta seca e firme para metal"
   - slot: 5
-    id: user_slot_5
-    name: "IR 5 — Slot configurável"
-    factory: false
-    suggested_sources: ["Aguilar", "Eden", "Mesa Boogie"]
+    id: fdbman_410
+    name: "FdBman 410"
+    based_on: "Fender Bassman 4x10\""
+    factory: true
+    character: "Graves vintage arredondados"
   - slot: 6
     id: user_slot_6
     name: "IR 6 — Slot configurável"
     factory: false
-    suggested_sources: ["Aguilar", "Eden", "Mesa Boogie"]
   - slot: 7
     id: user_slot_7
     name: "IR 7 — Slot configurável"
     factory: false
-    suggested_sources: ["Aguilar", "Eden", "Mesa Boogie"]
   - slot: 8
     id: user_slot_8
     name: "IR 8 — Slot configurável"
     factory: false
-    suggested_sources: ["Aguilar", "Eden", "Mesa Boogie"]
-  - slot: 9
-    id: user_slot_9
-    name: "IR 9 — Slot configurável"
-    factory: false
-    suggested_sources: ["Aguilar", "Eden", "Mesa Boogie"]
-ir_file_format: ".bin"
+ir_file_format: ".wav"
 ir_resolution_samples: 1024
 
 # ---------------------------------------------------------------------------
@@ -184,12 +205,12 @@ ir_resolution_samples: 1024
 noise_gate:
   params:
     threshold: { range: [0, 100], unit: "%" }
-  notes: "Threshold automático integrado ao circuito para corte de ruído."
+  notes: "Threshold automático integrado ao circuito para corte de ruído. No painel físico, o knob SPACE/GATE é compartilhado: quando o bloco de ambiência (SPACE) está desativado, esse mesmo knob controla o Threshold do Gate."
 
 # ---------------------------------------------------------------------------
 # Regra de decisão para o matching engine (mapping/mvave_tankb_mapper.py):
 # ao processar uma faixa de baixo, o engine DEVE escolher obrigatoriamente
-# um preamp_slots[1..9], um ir_cab_slots[1..9], e converter toda frequência
+# um preamp_slots[1..9], um ir_cab_slots[1..8], e converter toda frequência
 # de EQ estimada pelo dsp/eq_analysis.py para a escala 0–100% acima —
 # nunca em Hz ou dB crus, pois o M-EFCS só aceita porcentagem.
 # ---------------------------------------------------------------------------

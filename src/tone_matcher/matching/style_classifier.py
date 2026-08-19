@@ -4,9 +4,14 @@ A Tank-B tem 9 slots fixos de preamp e EQ de 3 bandas em 0-100%. Tentar
 computar uma distância espectral fina contra ela (como fazemos para a
 MG-30) é enganoso — o hardware não tem resolução para reproduzir isso.
 Este módulo usa uma árvore de decisão determinística sobre crest factor
-(dinâmica/saturação) e a forma do envelope espectral para escolher 1 das
-8 categorias auto-selecionáveis (o slot 9, custom_user, é reservado para
-um perfil carregado manualmente pelo usuário — nunca escolhido aqui).
+(dinâmica/saturação) e a forma do envelope espectral para escolher 1 dos
+9 slots reais de preamp (ver docs/hardware_specs/mvave_tankb_blocks.yaml).
+
+Os slots 3 (DavEend) e 6 (Marshall 50 Bass) nunca são escolhidos por esta
+árvore — não há sinal em AudioFeatures que os distinga com confiança dos
+demais. Os slots 7 (B-Clean) e 4 (DgD) cobrem "synth_bass"/"fuzz_bass"
+como aproximações honestas — a Tank-B não tem modelo dedicado de
+synth-bass/fuzz entre os 9 reais.
 
 Resultado é sempre uma aproximação comercial, nunca um clone.
 """
@@ -18,10 +23,10 @@ from tone_matcher.models.schemas import AudioFeatures, StyleMatch
 # (crest_factor_db mínimo, estilo, slot, confiança-base)
 _CREST_FACTOR_TIERS: list[tuple[float, str, int, float]] = [
     (11.0, "clean_solid_state", 1, 0.85),
-    (8.0, "vintage_tube", 2, 0.8),
-    (6.0, "rock_classic", 4, 0.8),
-    (4.0, "overdrive_bass", 5, 0.75),
-    (2.5, "distortion_bass", 6, 0.7),
+    (8.0, "vintage_tube", 5, 0.8),
+    (6.0, "rock_classic", 2, 0.8),
+    (4.0, "overdrive_bass", 8, 0.75),
+    (2.5, "distortion_bass", 4, 0.7),
 ]
 
 _MODERN_SLAP_PRESENCE_MIN = 0.35
@@ -31,13 +36,13 @@ _FUZZ_BRILLIANCE_MAX = 0.05
 
 _STYLE_SLOTS = {
     "clean_solid_state": 1,
-    "vintage_tube": 2,
-    "modern_slap": 3,
-    "rock_classic": 4,
-    "overdrive_bass": 5,
-    "distortion_bass": 6,
-    "fuzz_bass": 7,
-    "synth_bass": 8,
+    "vintage_tube": 5,
+    "modern_slap": 9,
+    "rock_classic": 2,
+    "overdrive_bass": 8,
+    "distortion_bass": 4,
+    "fuzz_bass": 4,
+    "synth_bass": 7,
 }
 
 _CONFIDENCE_THRESHOLD = 0.6
