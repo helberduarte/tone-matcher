@@ -48,7 +48,18 @@ block_colors:      # cor de identificação de cada bloco na tela do hardware / 
   RVB:  "#a04fe0"
 
 # ---------------------------------------------------------------------------
-# 2. Amplificadores (AMP) — 34 modelos totais
+# 2. Amplificadores (AMP) — 35 modelos totais
+# Reconciliado em 2026-08-19 contra o manual oficial "MODELS LIST — MODELS AND
+# REFERENCES — Firmware Version 4.03 — AMPS" (archive.org/details/
+# nux-mg-30-user-manual). A transcrição manual original tinha 4 entradas sem
+# correspondência no manual oficial (imperial, amp_svt, rosewood — removidas;
+# steel_singer — removida daqui pois é um pedal EFX, não um AMP, e já está
+# corretamente catalogado como "st_singer" em nux_mg30_effects_catalog.yaml —
+# confirmado por vídeo oficial da atualização de firmware v3.0 que lista
+# "Steel Singer" entre os efeitos, não entre os amplificadores). "Agl"/Aguilar
+# Tone Hammer 500 aparecia numerado junto aos amps de guitarra no manual
+# oficial por artefato de paginação, mas é um amp de baixo (marca Aguilar) —
+# recategorizado aqui em bass_amps.
 # ---------------------------------------------------------------------------
 amp_models:
   guitar_clean_crunch:
@@ -99,55 +110,71 @@ amp_models:
       name: "Slo 100"
       based_on: "Soldano SLO100"
     - id: fireman
-      name: "Fireman"
-      based_on: "Friedman BE100"
+      name: "Fireman HBE"
+      based_on: "Friedman BE-100"
     - id: dual_rect
       name: "Dual Rect"
       based_on: "Mesa Boogie Dual Rectifier"
     - id: die_vh4
       name: "Die VH4"
       based_on: "Diezel VH4"
-    - id: imperial
-      name: "Imperial"
-      based_on: "Tone King Imperial"
+    - id: vibro_king
+      name: "Vibro King"
+      based_on: "Fender Vibro-King"
+    - id: budda
+      name: "Budda"
+      based_on: "Budda Superdrive"
+    - id: mr_z_38
+      name: "Mr Z 38"
+      based_on: "Dr. Z Max 38"
+    - id: super_rvb
+      name: "Super Rvb"
+      based_on: "Fender Super-Sonic"
+    - id: but_blues
+      name: "But Blues"
+      based_on: "Marshall Bluesbreaker"
+    - id: match_dc30
+      name: "Match"
+      based_on: "Matchless DC30"
+    - id: brit_2000
+      name: "Brit 2000"
+      based_on: "Marshall JCM2000"
     - id: bogner_uberschall
-      name: "Bogner Uberschall"
+      name: "Uber"
       based_on: "Bogner Uberschall"
-    - id: steel_singer
-      name: "Steel Singer"
-      based_on: "Dumble Steel String Singer"
+    - id: vivo
+      name: "Vivo"
+      based_on: "Peavey 5150"
+      added_in: "v3.0"
     - id: lstar
       name: "Lstar"
-      based_on: null
+      based_on: "Mesa Boogie Lone Star Special"
       added_in: "v4"
   bass_amps:
     - id: mld_bass
       name: "MLD Bass"
-      based_on: "Preamp de baixo proprietário NUX"
-    - id: ag_120
-      name: "AG 120"
-      based_on: "Aguilar DB751"
-    - id: amp_svt
-      name: "Amp SVT"
-      based_on: "Ampeg SVT"
-    - id: bass_king
-      name: "Bass King"
-      based_on: "Fender Bassman"
+      based_on: "Nux Melvin Lee Davis Bass Preamp + DI"
+    - id: agl
+      name: "Agl"
+      based_on: "Aguilar Tone Hammer 500"
+    - id: bassguy
+      name: "Bassguy"
+      based_on: "Fender Bassman 100"
     - id: darkglass_amp
       name: "Darkglass Amp"
-      based_on: "Darkglass"
+      based_on: "Darkglass Microtubes B7K Ultra"
       added_in: "update"
     - id: starlifter_amp
       name: "Starlifter Amp"
-      based_on: null
+      based_on: "Rocket Surgeon Starlifter"
       added_in: "update"
   acoustic_amps:
     - id: stageman
       name: "Stageman"
-      based_on: "Amplificador acústico proprietário NUX"
-    - id: rosewood
-      name: "Rosewood"
-      based_on: "Simulação acústica premium"
+      based_on: "Nux Stageman AC-50"
+    - id: optima_air
+      name: "Optima Air"
+      based_on: "Nux Optima Air"
 
 amp_params:
   gain:     { range: [0, 100] }

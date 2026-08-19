@@ -2,12 +2,12 @@
 
 Workstation inteligente de timbres multi-instrumento: recebe um áudio (multitrack, arquivo isolado ou link do YouTube), analisa o timbre e devolve a parametrização (ou recomendação) para quatro verticais:
 
-- **Guitarra** — NUX MG-30 (firmware v4.0.3). Correspondência espectral fina contra curvas de referência (34 amps).
+- **Guitarra** — NUX MG-30 (firmware v4.0.3). Correspondência espectral fina contra curvas de referência (35 amps).
 - **Baixo** — M-VAVE Tank-B. Classificação macro de estilo (8 categorias → 1 de 9 slots fixos) — o hardware não tem resolução para correspondência espectral fina, então nem tentamos.
 - **Teclado/Synth** — Roland XPS-10 (controlador MIDI) + Audio Evolution Mobile + biblioteca local de SoundFonts `.sf2`. Indexação **semântica** (nomes de preset via `sf2utils`, sem sintetizar áudio) cruzada por similaridade de texto com tags derivadas do timbre-alvo.
 - **Mixagem** — Soundcraft Ui24R como nó central de saída: sugere fader (dB), compressão de canal e envio de aux (reverb) por instrumento, entregue como relatório Markdown. **Nunca gera/edita arquivos `.show`/`.snapshot`** da mesa (formato proprietário fechado — risco de corromper o hardware em ambiente ao vivo).
 
-> Status: Sprints 0–13 concluídos (scaffold → CLI → API read-only → API com wiring real → frontend scaffold → fluxo de análise) + orquestração "pacote completo" (`tone-matcher package`) + ficha visual de preset (knob/hora/%) + painel visual com knobs reais no frontend. Backend: 192 testes, ~98% de cobertura, `ruff`/`mypy` limpos. Frontend: 42 testes (Vitest), `tsc`/`oxlint` limpos.
+> Status: Sprints 0–13 concluídos (scaffold → CLI → API read-only → API com wiring real → frontend scaffold → fluxo de análise) + orquestração "pacote completo" (`tone-matcher package`) + ficha visual de preset (knob/hora/%) + painel visual com knobs reais no frontend + seleção de efeitos reais do MG-30 (56 efeitos catalogados, CMP/RVB/EFX escolhidos por análise real). Backend: 211 testes, ~99% de cobertura, `ruff`/`mypy` limpos. Frontend: 42 testes (Vitest), `tsc`/`oxlint` limpos.
 
 ## Instalação
 

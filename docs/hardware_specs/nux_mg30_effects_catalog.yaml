@@ -1,0 +1,277 @@
+# NUX MG-30 — Catálogo de efeitos reais por bloco
+# Fonte: manual técnico completo fornecido pelo usuário (manual_nux_mg30.md,
+# 2026-08-10) — 56 efeitos nativos documentados com o mapeamento exato de
+# cada Knob por efeito. Complementa nux_mg30_blocks.yaml (que documenta os
+# 34 modelos de AMP) — este arquivo cobre os OUTROS blocos da cadeia.
+#
+# Uso pela seleção automática (src/tone_matcher/matching/nux_effect_classifier.py):
+# - GATE, CMP, RVB, EFX: catálogo é usado para ESCOLHER o efeito específico
+#   (não só ajustar knobs genéricos) — sinal de DSP real disponível
+#   (crest factor, cauda de reverb, forma espectral) justifica a escolha.
+# - WAH, EQ, MOD, DLY: catalogados aqui, mas NUNCA selecionados
+#   automaticamente ainda. Detectar varredura de wah, taxa de LFO de
+#   modulação, ou tipo de delay exigiria detectores de áudio que o projeto
+#   não tem — ficam documentados para quando isso for construído, nunca
+#   escolhidos por adivinhação.
+
+gate:
+  - id: noise_reduction
+    name: "Noise Reduction"
+    knobs: [threshold, decay]
+
+cmp:
+  - id: rose
+    name: "Rose"
+    based_on: "Ross Compressor"
+    character: "vintage_colored"
+    knobs: [sustain, level, clipping]
+  - id: k_comp
+    name: "K Comp"
+    based_on: "Keeley Compressor C4"
+    character: "transparent"
+    knobs: [sustain, level, attack]
+  - id: studio_comp
+    name: "Studio Comp"
+    based_on: "Compressores Rack de Estúdio (LA-2A / 1176)"
+    character: "surgical"
+    knobs: [threshold, ratio, attack, release, level]
+
+efx:
+  - id: katana_boost
+    name: "Katana Boost"
+    based_on: "Keeley Katana Clean Boost"
+    intensity_rank: 1
+    knobs: [volume, hi_cut]
+  - id: rc_boost
+    name: "RC Boost"
+    based_on: "Xotic RC Booster"
+    intensity_rank: 2
+    knobs: [gain, volume, bass, treble]
+  - id: ac_boost
+    name: "AC Boost"
+    based_on: "Xotic AC Booster"
+    intensity_rank: 3
+    knobs: [gain, volume, bass, treble]
+  - id: morning_drv
+    name: "Morning Drv"
+    based_on: "JHS Morning Glory"
+    intensity_rank: 4
+    knobs: [drive, tone, level]
+  - id: st_singer
+    name: "ST Singer"
+    based_on: "Nux Steel Singer Drive (emulação Dumble)"
+    intensity_rank: 5
+    knobs: [gain, color, volume]
+  - id: red_dirt
+    name: "Red Dirt"
+    based_on: "Keeley Red Dirt Overdrive"
+    intensity_rank: 6
+    knobs: [drive, tone, level]
+  - id: blues_drv
+    name: "Blues Drv"
+    based_on: "Boss BD-2 Blues Driver"
+    intensity_rank: 7
+    knobs: [gain, tone, level]
+  - id: t_scream
+    name: "T Scream"
+    based_on: "Ibanez TS808 Tube Screamer"
+    intensity_rank: 8
+    knobs: [drive, tone, level]
+  - id: dist_plus
+    name: "Dist+"
+    based_on: "MXR Distortion+"
+    intensity_rank: 9
+    knobs: [gain, tone, level]
+  - id: crunch
+    name: "Crunch"
+    based_on: "JHS Angry Charlie"
+    intensity_rank: 10
+    knobs: [drive, tone, level]
+  - id: dist_one
+    name: "Dist One"
+    based_on: "Boss DS-1 Distortion"
+    intensity_rank: 11
+    knobs: [dist, tone, level]
+  - id: eat
+    name: "EAT"
+    based_on: "ProCo RAT"
+    intensity_rank: 12
+    knobs: [distortion, filter, volume]
+  - id: muff_fuzz
+    name: "Muff Fuzz"
+    based_on: "Electro-Harmonix Big Muff Pi"
+    intensity_rank: 13
+    knobs: [sustain, tone, volume]
+  - id: red_fuzz
+    name: "Red Fuzz"
+    based_on: "Arbiter Fuzz Face (Germânio)"
+    intensity_rank: 14
+    knobs: [fuzz, volume]
+    # excluído da seleção automática: extremo da escala, indistinguível de
+    # muff_fuzz com o sinal de DSP disponível hoje (crest factor sozinho).
+
+eq:
+  - id: 6_band
+    name: "6-Band Eq"
+    based_on: "Boss GE-6 Graphic Equalizer"
+    knobs: ["100hz", "200hz", "400hz", "800hz", "1.6khz", "3.2khz", level]
+  - id: align_eq
+    name: "Align Eq"
+    based_on: "LR Baggs Align Series Equalizer"
+    knobs: [bass, mid, treble, notch]
+  - id: 10_band
+    name: "10-Band Eq"
+    based_on: "MXR Ten Band Blackbox EQ"
+    knobs: ["31.25hz", "62.5hz", "125hz", "250hz", "500hz", "1khz", "2khz", "4khz", "8khz", "16khz", level]
+  - id: para_eq
+    name: "Para Eq"
+    based_on: "Equalizador Paramétrico de Estúdio"
+    knobs: [freq, gain, q]
+
+mod:
+  - id: ce_1
+    name: "CE-1"
+    based_on: "Boss CE-1 Chorus Ensemble"
+    family: chorus
+    knobs: [rate, depth, mix]
+  - id: ce_2
+    name: "CE-2"
+    based_on: "Boss CE-2 Chorus"
+    family: chorus
+    knobs: [rate, depth, mix]
+  - id: st_chorus
+    name: "St. Chorus"
+    based_on: "MXR M134 Stereo Chorus"
+    family: chorus
+    knobs: [rate, depth, mix]
+  - id: sch_1
+    name: "SCH-1"
+    based_on: "Arion SCH-1 Stereo Chorus"
+    family: chorus
+    knobs: [rate, depth, mix]
+  - id: vibrator
+    name: "Vibrator"
+    based_on: "Boss VB-2 Vibrato"
+    family: vibrato
+    knobs: [rate, depth]
+  - id: detune
+    name: "Detune"
+    based_on: "Algoritmo de Pitch Detuning"
+    family: detune
+    knobs: [amount, mix]
+  - id: flanger
+    name: "Flanger"
+    based_on: "Boss BF-3 Flanger"
+    family: flanger
+    knobs: [rate, depth, feedback]
+  - id: phase_90
+    name: "Phase 90"
+    based_on: "MXR Phase 90"
+    family: phaser
+    knobs: [rate]
+  - id: phase_100
+    name: "Phase 100"
+    based_on: "MXR Phase 100"
+    family: phaser
+    knobs: [rate, mode]
+  - id: scf
+    name: "S.C.F."
+    based_on: "TC Electronic Stereo Chorus Flanger"
+    family: chorus
+    knobs: [rate, depth, mode]
+  - id: u_vibe
+    name: "U-Vibe"
+    based_on: "Dunlop Uni-Vibe"
+    family: vibrato
+    knobs: [rate, depth]
+  - id: tremolo
+    name: "Tremolo"
+    based_on: "Boss TR-2 Tremolo"
+    family: tremolo
+    knobs: [rate, depth, wave]
+  - id: rotary
+    name: "Rotary"
+    based_on: "Strymon Lex / Caixa Leslie"
+    family: rotary
+    knobs: [speed, balance]
+  - id: harmonist
+    name: "Harmonist"
+    based_on: "Boss HR-2 / Digitech Harmony Man"
+    family: harmony
+    knobs: [key, scale, interval, mix]
+
+dly:
+  - id: analog_delay
+    name: "Analog Delay"
+    family: analog
+    knobs: [time, feedback, mix]
+  - id: digital_delay
+    name: "Digital Delay"
+    family: digital
+    knobs: [time, feedback, mix]
+  - id: modulation_delay
+    name: "Modulation"
+    based_on: "Electro-Harmonix Memory Man"
+    family: modulated
+    knobs: [time, feedback, mix, mod_depth]
+  - id: tape_echo
+    name: "Tape Echo"
+    based_on: "Echoplex / Roland Space Echo"
+    family: tape
+    knobs: [time, feedback, mix, hi_cut]
+  - id: reverse
+    name: "Reverse"
+    family: reverse
+    knobs: [time, feedback, mix]
+  - id: pan_delay
+    name: "Pan Delay"
+    family: ping_pong
+    knobs: [time, feedback, mix]
+  - id: duotime
+    name: "Duotime"
+    based_on: "Nux Duotime Stereo Delay"
+    family: dual
+    knobs: [time_1, feedback, time_2, mix]
+  - id: phi_delay
+    name: "Phi Delay"
+    based_on: "Proporção Áurea (Golden Ratio)"
+    family: golden_ratio
+    knobs: [time, feedback, mix]
+
+rvb:
+  - id: room
+    name: "Room"
+    based_on: "MXR M300 Room algorithm"
+    decay_tier: short
+    bright: false
+    knobs: [decay, pre_delay, mix, hi_cut]
+  - id: hall
+    name: "Hall"
+    based_on: "Lexicon 480L Hall"
+    decay_tier: long
+    bright: false
+    knobs: [decay, pre_delay, mix, hi_cut]
+  - id: plate
+    name: "Plate"
+    based_on: "EMT 140 Plate"
+    decay_tier: medium
+    bright: true
+    knobs: [decay, pre_delay, mix, hi_cut]
+  - id: spring
+    name: "Spring"
+    based_on: "Boss FRV-1 / Tanques de mola Fender"
+    decay_tier: short
+    bright: true
+    knobs: [decay, pre_delay, mix, hi_cut]
+  - id: shimmer
+    name: "Shimmer"
+    based_on: "Neunaber Seraphim Shimmer"
+    decay_tier: long
+    bright: true
+    knobs: [decay, mix, shimmer_vol]
+  - id: damp
+    name: "Damp"
+    based_on: "Neunaber Wet Reverb"
+    decay_tier: medium
+    bright: false
+    knobs: [decay, mix, damp_amount]

@@ -115,9 +115,10 @@ def resolve_stem_path(
 
 def run_guitar_pipeline(features: AudioFeatures) -> PedalPatch:
     hardware_spec = load_hardware_spec(DOCS_HARDWARE_SPECS / "nux_mg30_blocks.yaml")
+    effects_catalog = load_hardware_spec(DOCS_HARDWARE_SPECS / "nux_mg30_effects_catalog.yaml")
     reference_curves = load_reference_curves(DOCS_AMP_CURVES)
     amp_match = match_amp(features, reference_curves)
-    return map_to_mg30(features, amp_match, hardware_spec)
+    return map_to_mg30(features, amp_match, hardware_spec, effects_catalog)
 
 
 def run_bass_pipeline(features: AudioFeatures) -> PedalPatch:
