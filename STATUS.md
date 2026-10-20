@@ -7,7 +7,6 @@
 
 ## Em andamento
 - Nada em código. Análise dos PDFs do XPS-10 concluída sem mudanças (XPS-10_PT.pdf não lido: falta poppler).
-- HANDOFF.md e STATUS.md criados, ainda sem commit.
 
 ## Riscos principais
 - Nada foi validado em hardware; todos os valores são heurísticas.
@@ -19,3 +18,8 @@
 2. Redesenhar o painel do teclado (XPS-10 = controlador MIDI; Audio Evolution = host) com os screenshots já disponíveis.
 3. Decidir sobre os achados do XPS-10 (canal MIDI configurável; CCs dos knobs físicos).
 4. Corrigir docs desatualizadas (CLAUDE.md/README) e confirmar o input_list da Ui24R.
+
+## Fechamento do piloto (2026-10-20)
+- Piloto de organização fechado: pasta local, GitHub (privado) e Project vinculados.
+- Pendências conhecidas: validate_patch inexistente; conjunto de referência de teste; teclado sem .sf2 reais; baixo sem áudio real.
+- Atualizar CLAUDE.md e README.md (seção 10 do HANDOFF.md).
