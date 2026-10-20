@@ -152,6 +152,40 @@ def run_keyboard_pipeline(
     return best_match, guide
 
 
+_KEYBOARD_STRICT_NOTE = (
+    "--strict não se aplica ao teclado (a recomendação não é um PedalPatch); nada foi validado."
+)
+
+
+def _strict_issues(patch: PedalPatch) -> list[PatchIssue]:
+    spec, catalog = load_device_specs(patch.device, DOCS_HARDWARE_SPECS)
+    return validate_patch(patch, spec, catalog)
+
+
+def _strict_warnings(patch: PedalPatch) -> list[str]:
+    """--strict no pacote: levanta ValueError se o patch tiver ERRO; devolve os AVISOS em texto."""
+    issues = _strict_issues(patch)
+    errors = [issue for issue in issues if issue.severity is Severity.ERROR]
+    if errors:
+        details = "; ".join(f"{issue.path} ({issue.rule}): {issue.message}" for issue in errors)
+        raise ValueError(f"--strict: patch inválido ({len(errors)} erro(s)): {details}")
+    return [f"{issue.path} ({issue.rule}): {issue.message}" for issue in issues]
+
+
+def _enforce_strict(patch: PedalPatch) -> None:
+    """--strict no match: imprime os problemas e, havendo ERRO, aborta antes de gravar."""
+    issues = _strict_issues(patch)
+    _print_issues(issues)
+    if any(issue.severity is Severity.ERROR for issue in issues):
+        typer.echo("[erro] --strict: patch inválido; nada foi gravado.")
+        raise typer.Exit(code=1)
+
+
+def _join_warnings(base: str | None, extra: list[str]) -> str | None:
+    parts = [part for part in (base, *extra) if part]
+    return " | ".join(parts) if parts else None
+
+
 class InstrumentOutcome(BaseModel):
     """Resultado de um instrumento dentro de run_full_package() — nunca
     falha silenciosamente: sucesso e erro são sempre explícitos."""
@@ -197,6 +231,7 @@ def run_full_package(
     start: str | None = None,
     end: str | None = None,
     session_id: str | None = None,
+    strict: bool = False,
 ) -> PackageResult:
     """Orquestra os 3 instrumentos + relatório de mixagem numa única sessão.
 
@@ -225,8 +260,11 @@ def run_full_package(
             y, _sr = load_mono_audio(stem_path)
             loudness_by_channel[instrument.value] = rms_db(y)
 
+            extra_warnings: list[str] = []
             if instrument == Instrument.GUITAR:
                 patch = run_guitar_pipeline(features)
+                if strict:
+                    extra_warnings = _strict_warnings(patch)
                 out_path = OUTPUTS_DIR / "patches" / "guitar.json"
                 out_path.parent.mkdir(parents=True, exist_ok=True)
                 out_path.write_text(patch.model_dump_json(indent=2), encoding="utf-8")
@@ -236,6 +274,8 @@ def run_full_package(
                 )
             elif instrument == Instrument.BASS:
                 patch = run_bass_pipeline(features)
+                if strict:
+                    extra_warnings = _strict_warnings(patch)
                 out_path = OUTPUTS_DIR / "patches" / "bass.json"
                 out_path.parent.mkdir(parents=True, exist_ok=True)
                 out_path.write_text(patch.model_dump_json(indent=2), encoding="utf-8")
@@ -244,6 +284,8 @@ def run_full_package(
                     instrument, _pedal_model_label(patch)
                 )
             else:
+                if strict:
+                    extra_warnings = [_KEYBOARD_STRICT_NOTE]
                 best_match, guide = run_keyboard_pipeline(features)
                 out_path = OUTPUTS_DIR / "patches" / "keyboard" / "recommendation.json"
                 out_path.parent.mkdir(parents=True, exist_ok=True)
@@ -255,7 +297,11 @@ def run_full_package(
                 )
 
             channel_features[instrument] = features
-            outcomes.append(InstrumentOutcome(instrument=instrument, warning=warning))
+            outcomes.append(
+                InstrumentOutcome(
+                    instrument=instrument, warning=_join_warnings(warning, extra_warnings)
+                )
+            )
         except Exception as exc:  # nunca aborta a sessão — instrumento seguinte continua
             outcomes.append(InstrumentOutcome(instrument=instrument, error=str(exc)))
 
@@ -301,6 +347,11 @@ def match(
     end: str | None = typer.Option(
         None, "--end", help="Fim do trecho a analisar, ex.: 02:33 (requer --start)"
     ),
+    strict: bool = typer.Option(
+        False,
+        "--strict",
+        help="Valida o patch contra os YAMLs antes de gravar; com ERRO não grava e sai com 1.",
+    ),
 ) -> None:
     stem_path, warning = resolve_stem_path(
         instrument, youtube_url=youtube, upload_path=input_path, start=start, end=end
@@ -312,6 +363,8 @@ def match(
 
     if instrument == Instrument.GUITAR:
         patch = run_guitar_pipeline(features)
+        if strict:
+            _enforce_strict(patch)
         out_path = OUTPUTS_DIR / "patches" / "guitar.json"
         out_path.parent.mkdir(parents=True, exist_ok=True)
         out_path.write_text(patch.model_dump_json(indent=2), encoding="utf-8")
@@ -320,6 +373,8 @@ def match(
         typer.echo(f"Ficha visual salva em {ficha_path}")
     elif instrument == Instrument.BASS:
         patch = run_bass_pipeline(features)
+        if strict:
+            _enforce_strict(patch)
         out_path = OUTPUTS_DIR / "patches" / "bass.json"
         out_path.parent.mkdir(parents=True, exist_ok=True)
         out_path.write_text(patch.model_dump_json(indent=2), encoding="utf-8")
@@ -327,6 +382,8 @@ def match(
         typer.echo(f"Patch salvo em {out_path}")
         typer.echo(f"Ficha visual salva em {ficha_path}")
     else:
+        if strict:
+            typer.echo(f"[aviso] {_KEYBOARD_STRICT_NOTE}")
         best_match, guide = run_keyboard_pipeline(features)
         out_path = OUTPUTS_DIR / "patches" / "keyboard" / "recommendation.json"
         out_path.parent.mkdir(parents=True, exist_ok=True)
@@ -350,6 +407,11 @@ def package(
     session_id: str | None = typer.Option(
         None, "--session-id", help="Identificador da sessão de mixagem (padrão: timestamp)"
     ),
+    strict: bool = typer.Option(
+        False,
+        "--strict",
+        help="Valida cada patch contra os YAMLs; um patch com ERRO vira falha desse instrumento.",
+    ),
 ) -> None:
     """Pacote completo: guitarra + baixo + teclado + relatório de mixagem numa única sessão.
 
@@ -357,7 +419,12 @@ def package(
     outros e reporta o erro explicitamente no terminal.
     """
     result = run_full_package(
-        youtube_url=youtube, upload_path=input_path, start=start, end=end, session_id=session_id
+        youtube_url=youtube,
+        upload_path=input_path,
+        start=start,
+        end=end,
+        session_id=session_id,
+        strict=strict,
     )
 
     for outcome in result.outcomes:
