@@ -7,8 +7,8 @@
 | Item | Valor |
 |---|---|
 | Gerado em | 2026-10-20 (data do sistema na sessão) |
-| Commit base (último commit de código) | `f5becbb` (2026-08-19) |
-| Estado do Git ao reconciliar | HEAD `fd698ee` (2026-10-20); `HANDOFF.md` e `STATUS.md` já commitados (`74b02eb`, `fd698ee`); `main` == `origin/main`; árvore limpa. Commits posteriores são só de documentação: use `git log` para ver o HEAD mais recente. |
+| Commit base (último commit de código) | `b0b517f` (2026-10-20): validador de patches. Antes dele, o último commit de código era `f5becbb` (2026-08-19). |
+| Estado do Git | Os 6 commits do validador (`f4237a5` a `b0b517f`) e o commit de documentação que os registra estavam **apenas locais** (`main` à frente do `origin/main`) até o push ser autorizado: confira com `git status -sb`. `HANDOFF.md` e `STATUS.md` estão commitados desde `74b02eb` e `fd698ee`. |
 | Repositório local | `F:\Organização_MKT_Claude\HELBER_CLAUDE\Projetos\tone-matcher` |
 | Remoto | GitHub `helberduarte/tone-matcher` |
 | Linguagem | Python ≥ 3.11 (ambiente da sessão: 3.13.9) + frontend React/TypeScript |
@@ -40,10 +40,11 @@
 ## 2. Estado atual
 
 ### Funciona (verificado nesta sessão, 2026-10-20)
-- **Backend:** `pytest` → **220 passed, 1 warning**, cobertura combinada **99%**. `ruff check` → "All checks passed!". `mypy` (strict) → "Success: no issues found in 51 source files".
+- **Backend:** `pytest` → **377 passed, 1 warning**, cobertura combinada **99%** (verificado em 2026-10-20 depois do validador; eram 220 antes). `ruff check` → "All checks passed!". `mypy` (strict) → "Success: no issues found in 60 source files".
 - **Frontend:** `vitest run` → **42 passed (7 arquivos)**. `tsc -b` → saída 0. `oxlint` → saída 0 (sem mensagens).
 - CLI `match` (um instrumento) e `package` (3 instrumentos + relatório de mixagem), API HTTP (`GET /health`, `GET /patches/{instrument}`, `GET /mixing-reports/{session_id}`, `POST /match`), frontend com telas Biblioteca e Analisar.
 - Ficha visual de preset (`*_ficha.md`) com posição de hora + %.
+- Validador de patches: comando `tone-matcher validate <json>` e flag `--strict` em `match` e `package` (seção 5).
 
 ### Funciona segundo o histórico (não re-executado agora)
 - Teste de ponta a ponta com áudio real `EG 1.wav` (guitarra isolada de multitrack de estúdio): resultado **Plexi 100W, ~86% de confiança**, na via LOCAL e na MANUAL. Esse arquivo **não foi encontrado no disco** durante esta sessão (busca em `HELBER_CLAUDE`), então o teste não é reproduzível agora.
@@ -93,7 +94,7 @@
 - `jazz_clean.yaml`, `plexi_100w.yaml`, `dual_rect.yaml` — curva de energia por banda (`bass/mid/presence/brilliance`) de cada amp; **estimadas** por conhecimento de domínio, não medidas.
 
 ### `src/tone_matcher/` (guitarra, baixo e infraestrutura comum)
-- `cli.py` — CLI Typer (`match`, `package`) e funções de orquestração (`resolve_stem_path`, `run_guitar_pipeline`, `run_bass_pipeline`, `run_keyboard_pipeline`, `run_full_package`).
+- `cli.py` — CLI Typer (`match`, `package`, `validate`; flag `--strict` em `match` e `package`) e funções de orquestração (`resolve_stem_path`, `run_guitar_pipeline`, `run_bass_pipeline`, `run_keyboard_pipeline`, `run_full_package`).
 - `models/schemas.py` — modelos pydantic imutáveis (`AudioFeatures`, `AmpMatch`, `StyleMatch`, `PedalBlock`, `PedalPatch`, `RouteDecision` etc.).
 - `pipeline/input_router.py` — único ponto que decide entre via MANUAL e via LOCAL.
 - `pipeline/stem_watcher.py` — procura stems manuais em `inputs/stems_manuais/<instrumento>/`.
@@ -113,6 +114,14 @@
 - `mapping/nux_mg30_mapper.py` — `map_to_mg30`: features + amp + catálogo → `PedalPatch` da MG-30.
 - `mapping/mvave_tankb_mapper.py` — `map_to_tankb`: features + estilo → `PedalPatch` da Tank-B.
 - `presentation/knob_card.py` — `clock_position` (7h→5h) e `generate_preset_card` (ficha em Markdown).
+- `validation/patch_validator.py` — `validate_patch(patch, spec, catálogo)`: escolhe as regras pelo tipo de spec e devolve a lista de problemas.
+- `validation/structure_rules.py` — regras comuns: `confidence_score`, `device`, ids de bloco desconhecidos ou repetidos.
+- `validation/mg30_rules.py` — regras da MG-30: modelo do amp, modelos e knobs dos efeitos, faixas.
+- `validation/tankb_rules.py` — regras da Tank-B: cadeia fixa, preamp 1..9, IR 1..8, compressor, modulação, SPACE.
+- `validation/param_checks.py` — checagem numérica e de faixa; normalização de nomes.
+- `validation/parsing.py` — `parse_patch_json`: JSON → `PedalPatch`, com erros de formato devolvidos como problemas.
+- `validation/device_specs.py` — mapa equipamento → YAMLs e `load_device_specs`.
+- `validation/models.py` — `Severity` (erro/aviso) e `PatchIssue` (caminho, regra, gravidade, mensagem).
 
 ### `src/keyboard_engine/` (teclado)
 - `indexing/sf2_indexer.py` — indexa só metadados de `.sf2` (banco/programa/nome) em SQLite, incremental por sha1.
@@ -146,7 +155,7 @@
 - `src/index.css` — tokens de tema por instrumento (guitarra âmbar, baixo ciano, teclado violeta).
 
 ### `tests/`
-- `tests/unit/` espelha `src/` (dsp, matching, mapping, pipeline, keyboard_engine, mixing_engine, presentation, webapp_api, `test_cli.py`).
+- `tests/unit/` espelha `src/` (dsp, matching, mapping, pipeline, keyboard_engine, mixing_engine, presentation, webapp_api, validation, `test_cli.py`). `tests/unit/validation/` tem 157 testes do validador.
 - `tests/integration/` — **só contém `__init__.py`** (nenhum teste de integração).
 - `inputs/` e `outputs/` — só `.gitkeep` versionados.
 
@@ -268,16 +277,57 @@ Formato: `{"match": KeyboardPatchMatch, "effects_guide": EffectsGuide}`. Exemplo
 
 ## 5. Validador
 
-**Não existe um módulo "validador" dedicado** (nenhum validador de preset ou de perfil de equipamento). O que faz papel de validação:
+**Existe desde 2026-10-20** (6 commits, `f4237a5` a `b0b517f`): pacote `src/tone_matcher/validation/`. Ele **checa a estrutura do patch contra os YAMLs de `docs/hardware_specs/`, não o som**. Antes disso não havia nenhuma verificação do patch final.
 
-**O que checa**
-- **Testes** (`pytest`, 220): comportamento de cada módulo. Há testes de regressão específicos, por exemplo: `webapp_api` não importa o pipeline (análise estática `ast`); o relatório da Ui24R nunca menciona `.show`/`.snapshot`; busca de stem manual na pasta certa; arredondamento de `clock_position` igual ao `Math.round` do JS.
+**Como usar**
+```bash
+tone-matcher validate outputs/patches/bass.json                 # saída 0 = sem ERRO; 1 = há ERRO; 2 = não foi possível validar
+tone-matcher match --instrument bass --youtube <url> --strict   # valida antes de gravar; com ERRO não grava e sai com 1
+tone-matcher package --youtube <url> --strict                   # um patch com ERRO vira falha só daquele instrumento
+```
+- Sem `--strict`, `match` e `package` ficam **idênticos ao que eram** (um teste garante que o validador nem é chamado). AVISO nunca faz o comando falhar. `--strict` não se aplica ao teclado (a recomendação não é um `PedalPatch`): só imprime uma nota.
+- Em código: `validate_patch(patch, hardware_spec, effects_catalog=None) -> list[PatchIssue]`. Cada problema tem `path` (ex.: `blocks[IR_CAB].params.slot`), `rule`, `severity` (`erro` ou `aviso`) e `message`. A MG-30 **exige** o catálogo de efeitos (`ValueError` sem ele).
+
+**Regras** (ERRO = impossível no aparelho; AVISO = possível, mas suspeito)
+
+| Regra | Gravidade | Condição |
+|---|---|---|
+| FMT-01 | ERRO | JSON inválido ou que não vira `PedalPatch` |
+| FMT-02 | ERRO | `confidence_score` fora de 0..1 |
+| DEV-01 | ERRO | `device` do patch diferente do `device` do YAML |
+| CHAIN-01, CHAIN-02 | ERRO | bloco fora da `signal_chain`; bloco repetido |
+| MODEL-01 | ERRO | amp ausente ou fora dos 35 de `amp_models` |
+| MODEL-02 | ERRO | modelo de CMP, EFX, RVB, GATE etc. ausente, ou inexistente no catálogo e na lista legada |
+| MODEL-03 | AVISO | modelo que só existe na lista legada (ex.: Full-OD HP, Touch Wah) |
+| PARAM-01 | ERRO | parâmetro que o bloco, efeito ou modo não tem |
+| PARAM-02 | ERRO | valor não numérico onde se espera número |
+| RANGE-01 | ERRO | valor fora da faixa |
+| TB-CHAIN-01, TB-CHAIN-02 | ERRO | Tank-B: bloco obrigatório ausente; cadeia fora da ordem fixa |
+| TB-PRE-01, TB-PRE-02 | ERRO | preamp: `slot` ausente, não inteiro ou fora de 1..9; `model` não bate com o nome do slot |
+| TB-MOD-01 | ERRO | MODULATION com `mode` fora dos modos do YAML (só é checado se `mode` estiver presente) |
+| TB-SPACE-01, TB-SPACE-02 | ERRO | SPACE sem `mode` ou com modo inexistente; parâmetro de outro modo (mistura delay+reverb) ou desconhecido |
+| TB-IR-01 | ERRO | IR_CAB: `slot` ausente, não inteiro ou fora de 1..8 |
+| TB-IR-02 | AVISO | IR no slot 1 com preamp diferente do slot 1 (assinatura do fallback do mapper: o patch não registra proveniência) |
+
+**Fonte da verdade (decisão do usuário, 2026-10-20) e divergência registrada**
+- **MG-30:** o catálogo (`nux_mg30_effects_catalog.yaml`) vale primeiro para o nome e os knobs de cada efeito. As listas `*_models` do `nux_mg30_blocks.yaml` entram só como fallback de existência (AVISO `MODEL-03`), porque o catálogo não traz modelos do firmware v4 (Full-OD HP, Horsemen OD, Monoctave, os 5 WAH, Touch Wah). O amp vem de `amp_models`.
+- **Chaves aceitas = knobs do efeito no catálogo, mais as chaves de `<bloco>_params`, sem AVISO.** Isso aceita as grafias que **divergem entre os YAMLs**: o GATE usa `threshold` no catálogo e `threshold_db` (faixa −96 a 0 dB) nas listas legadas; o DLY usa `time` no catálogo e `time_ms` nas legadas. O mapper emite `threshold_db`. Faixa: a de `<bloco>_params` quando a chave existe lá; senão `param_scale` (0 a 100).
+- **Tank-B:** tudo vem de `mvave_tankb_blocks.yaml` (cadeia fixa de 7 blocos, `preamp_slots`, `ir_cab_slots`, `compressor.params`, `modulation.modes`, `space.modes`).
+
+**Escolhas de escopo aprovadas:** blocos desligados não têm parâmetros validados; `TUNER_MUTE` e `BOOST_ATT` são ignorados (o YAML não define parâmetros deles); a ordem dos blocos da MG-30 **não** gera aviso (dúvida sobre GATE antes de CMP: seção 10, item 8a); os slots de IR 6 a 8 não geram aviso.
+
+**Outras verificações automáticas do projeto**
+- **Testes** (`pytest`, 377): comportamento de cada módulo, incluindo as regras do validador. Há testes de regressão específicos, por exemplo: `webapp_api` não importa o pipeline (análise estática `ast`); o relatório da Ui24R nunca menciona `.show`/`.snapshot`; busca de stem manual na pasta certa; arredondamento de `clock_position` igual ao `Math.round` do JS.
 - **Tipos e estilo:** `mypy` em modo `strict`, `ruff` (linha de 100 colunas).
 - **Validações em tempo de execução no código:** `validate_youtube_url` (só `youtube.com`, `www.youtube.com`, `youtu.be`, `m.youtube.com`); `--start`/`--end` exigem os dois juntos e `end > start`; `load_mono_audio` rejeita arquivo vazio e NaN/Inf; `separate_stems` confere que os 4 stems foram gerados; `is_valid_session_id`; `match_amp` e `rank_presets` levantam erro se não houver curvas/presets; modelos pydantic imutáveis; `clamp_percent` limita 0–100.
 
 **O que NÃO checa**
 - Que o patch gerado funciona **no aparelho** (nenhum teste em hardware).
-- Que o JSON de saída respeita os ranges/schema do YAML do equipamento — **não encontrei** essa verificação automática.
+- **(a) O validador checa estrutura, não som.** Ele não diz se o patch soa como o original nem se funciona no aparelho. As faixas dos knobs do catálogo da MG-30 usam `[0, 100]` (`param_scale`) por falta de faixas reais no catálogo; só as chaves que existem em `<bloco>_params` têm faixa própria (ex.: `threshold_db`, de −96 a 0).
+- **(b) A grade de regressão é circular.** Ela gera patches com os mappers reais e os valida contra os mesmos YAMLs de onde os mappers leem. Prova que mapper e validador estão em sincronia, não que os YAMLs estão certos.
+- **(c) Os 12 presets de texto do Tank-B de agosto não são `PedalPatch`** (informação do usuário; não sei onde estão esses arquivos e não os vi) e precisariam de um conversor antes de passar pelo validador. O `validate` recusa qualquer JSON que não seja um `PedalPatch`.
+- **(d) `TYPE` e `MASTER` seguem fora do YAML da Tank-B**; por isso o validador não os exige (um patch sem eles é válido).
+- Também não checa: o teclado (formato diferente); o conteúdo dos slots de IR 6 a 8 (depende do que o usuário carregou); o gate de ruído da Tank-B (não há bloco de gate no patch); parâmetros de `TUNER_MUTE` e `BOOST_ATT` (o YAML não define nenhum); IR, WAH e S/R da MG-30 além do nome do modelo; disponibilidade por firmware (`added_in`); a ordem dos blocos da MG-30.
 - Que os YAMLs de hardware batem com os manuais — a reconciliação foi feita **manualmente** (sessões de 2026-08-19).
 - Que o timbre resultante soa como o original (não há teste auditivo nem métrica perceptual).
 - Que o `.sf2` recomendado carrega no Audio Evolution Mobile.
@@ -295,13 +345,28 @@ cd frontend && npm install && npm test && npx tsc -b && npm run lint
 
 **Última saída (2026-10-20, esta sessão)**
 ```
-pytest   -> 220 passed, 1 warning in 17.80s   | TOTAL 992 stmts, 14 miss, 99%
+pytest   -> 377 passed, 1 warning             | TOTAL 1412 stmts, 12 miss, 99%
 ruff     -> All checks passed!
-mypy     -> Success: no issues found in 51 source files
-vitest   -> Test Files 7 passed (7) | Tests 42 passed (42)
+mypy     -> Success: no issues found in 60 source files
+vitest   -> Test Files 7 passed (7) | Tests 42 passed (42)   (frontend não mudou; medido antes do validador)
 tsc -b   -> exit 0        oxlint -> exit 0
 ```
-Linhas sem cobertura: `cli.py` 182, 372, 376; `dynamics_analysis.py` 40, 55, 61; `spatial_analysis.py` 33; `base_mapper.py` 21; `mvave_tankb_mapper.py` 25; `nux_effect_classifier.py` 82; `style_classifier.py` 65; `stem_watcher.py` 58-59.
+Linhas sem cobertura: `cli.py` 219 e 486 (a segunda é o `app()` do `__main__`); `dynamics_analysis.py` 40, 55, 61; `spatial_analysis.py` 33; `base_mapper.py` 21; `mvave_tankb_mapper.py` 25; `nux_effect_classifier.py` 82; `style_classifier.py` 65; `stem_watcher.py` 58-59. O pacote `validation/` está com 100%.
+
+**Saída real do validador** (patches gerados pelo código com features ilustrativas, não por áudio real):
+```
+## Tank-B gerado pelo pipeline (crest 7 dB)
+[AVISO] blocks[IR_CAB].params.slot (TB-IR-02): IR no slot 1 com o preamp do slot 2 ('Ampg SVT'): possível fallback do mapper, não uma escolha de IR.
+0 erro(s), 1 aviso(s).
+## Tank-B com IR no slot 9
+[ERRO] blocks[IR_CAB].params.slot (TB-IR-01): O slot 9 não existe: os slots de IR vão de 1 a 8.
+1 erro(s), 0 aviso(s).
+## Tank-B com SPACE misturando delay e reverb
+[ERRO] blocks[SPACE].params.time (TB-SPACE-02): 'time' é parâmetro do modo 'delay', mas o SPACE está no modo 'reverb': um modo por vez, com 2 knobs.
+## MG-30 com amp inexistente
+[ERRO] blocks[AMP].params.model (MODEL-01): O modelo 'unknown_amp' não existe entre os modelos do bloco AMP.
+```
+(No terceiro caso o `TB-IR-02` também aparece; omitido aqui por brevidade.)
 
 ---
 
@@ -394,27 +459,33 @@ Linhas sem cobertura: `cli.py` 182, 372, 376; `dynamics_analysis.py` 40, 55, 61;
 3. **Teclado sem teste real:** falta a biblioteca `.sf2` e o caminho local do Google Drive (`ir_sources.yaml: local_path: null`; o acesso ao Drive pelo navegador foi bloqueado por política na sessão). Para destravar o teclado, os `.sf2` precisam estar em `inputs/soundfonts_library/`: é o **único** caminho que o código lê (`cli.py` e `webapp_api/match_service.py`); o `ir_sources.yaml` não é lido por nenhum código.
 4. **Sem teste de integração** (`tests/integration/` vazio). Um bug real (pasta de stem manual errada) passou nos testes unitários por usar um diretório de teste simplificado.
 5. **Confiança do baixo é constante por faixa**, não medida; a do teclado mede texto, não som.
-5a. **Tank-B: conflito entre spec e código.** A regra de decisão no fim de `mvave_tankb_blocks.yaml` diz que o engine **deve escolher obrigatoriamente** um `preamp_slots[1..9]` **e** um `ir_cab_slots[1..8]`. O `mvave_tankb_mapper.py` escolhe o preamp (vem de `StyleMatch.slot`), mas **fixa o IR no slot 1** (`_FALLBACK_SLOT = 1`; comentário no código: "ainda sem lógica de seleção de IR"). Efeito: todo patch de baixo sai com o IR do slot 1, qualquer que seja o preamp. Decisão pendente: implementar a seleção de IR ou rebaixar a regra no YAML.
+5a. **Tank-B: conflito entre spec e código.** A regra de decisão no fim de `mvave_tankb_blocks.yaml` diz que o engine **deve escolher obrigatoriamente** um `preamp_slots[1..9]` **e** um `ir_cab_slots[1..8]`. O `mvave_tankb_mapper.py` escolhe o preamp (vem de `StyleMatch.slot`), mas **fixa o IR no slot 1** (`_FALLBACK_SLOT = 1`; comentário no código: "ainda sem lógica de seleção de IR"). Efeito: todo patch de baixo sai com o IR do slot 1, qualquer que seja o preamp. Decisão pendente: implementar a seleção de IR ou rebaixar a regra no YAML. O validador já sinaliza o sintoma como AVISO `TB-IR-02` (IR no slot 1 com preamp diferente do 1): numa medição com 1.050 patches do pipeline real, 798 (76%) dispararam o aviso.
+5b. **Validador: estrutura, não som; faixas padrão.** O validador checa estrutura contra os YAMLs, não o som, e não prova que o patch funciona no aparelho. Por falta de faixas reais no catálogo, os knobs da MG-30 sem entrada em `<bloco>_params` usam `[0, 100]` (`param_scale`). Falta medir faixas reais no aparelho ou nos manuais.
+5c. **Validador: a grade de regressão é circular.** Mapper e validador leem os mesmos YAMLs, então a grade (144 entradas × os pipelines reais) só garante sincronia entre eles. Se um YAML estiver errado, os dois errarão juntos. Um conjunto de referência independente (patches conferidos no aparelho) ainda não existe.
+5d. **Os 12 presets de texto do Tank-B de agosto não são `PedalPatch`.** Informação do usuário; não sei onde estão nem os vi. Precisariam de um conversor para `PedalPatch` antes de passar pelo `validate`; sem ele, o validador não cobre os erros que já ocorreram neles (IR acima de 8, `TYPE`/`MASTER` ausentes, Delay+Reverb com mais parâmetros que os 2 knobs do SPACE) a não ser que sejam reescritos como JSON de patch.
+5e. **`TYPE` e `MASTER` seguem fora do YAML da Tank-B.** Sem eles no YAML, o validador não pode exigi-los (decisão de 2026-10-20: não validar agora). Para voltar a esse ponto, é preciso primeiro descrever esses parâmetros em `mvave_tankb_blocks.yaml` (fora do escopo da tarefa do validador, que não altera YAMLs).
 
 **Média**
 6. `config.json` → `input_list` da Ui24R é **TODO** (só exemplo ilustrativo); faixa de fader `−inf…+10 dB` é estimada.
 7. Tank-B: slots 3 e 6 inalcançáveis; IR_CAB fixo no slot 1 (conflito com a spec: item 5a); sem seleção de IR nem uso da biblioteca externa de IRs.
 8. Parâmetros não estimados (WAH/EQ/MOD/DLY da MG-30; Delay e Chorus/Flanger do app; pré-delay, width, density do reverb; threshold/release do compressor).
+8a. **Ordem GATE → CMP na MG-30 (dúvida em aberto).** O `nux_mg30_mapper.py` emite GATE antes de CMP, mas a ordem de fábrica em `signal_chain` é CMP antes de GATE (o usuário pode reordenar no aparelho). Não sei se é intencional. Por decisão de 2026-10-20 o validador **não** emite aviso de ordem na MG-30.
 9. Via LOCAL com guitarra/teclado usa o stem `other` (impreciso); preferir Moises. Sem GPU o Demucs é lento (neste ambiente `torch.cuda.is_available()` era `False`).
 10. **Pedido do usuário adiado até a guitarra ficar pronta (agora provavelmente liberado):** redesenhar o painel do teclado no frontend para refletir que o XPS-10 é só controlador MIDI e o Audio Evolution é o host que carrega o `.sf2`. Há screenshots reais em `IMG tonebooster/`. O manual `XPS-10_PT.pdf` pode ter o diagrama do painel, mas precisa de `poppler` ou de prints enviados pelo usuário.
 11. **Achados dos PDFs do XPS-10 ainda sem implementação** (decisão do usuário pendente): o canal MIDI é configurável/"memorizado" (a documentação do projeto sugeria canal 1); os knobs físicos continuam transmitindo CC 71/72/73/74 mesmo com Local Control desligado (poderiam controlar plugins ao vivo — recurso novo, fora do escopo atual).
 
 **Baixa — higiene de documentação (não corrigida a pedido: "não altere nenhum outro arquivo")**
 12. `CLAUDE.md` está **desatualizado** em pontos: a linha ~7 do `CLAUDE.md`, a docstring de `amp_matcher.py` (linha 1) e o cabeçalho de `nux_mg30_effects_catalog.yaml` (linha 5) ainda dizem "34 amps" (são 35; a correção do código e do YAML fica para depois, fora desta tarefa); linha ~22 diz "8 auto-selecionáveis + 1 custom do usuário" e "9 slots de IR" (são 9 preamps fixos e 8 slots de IR); linhas ~179 e ~181 ainda falam do slot 9 `custom_user`; linha ~163 sobre `comp_character` Opto/VCA foi superada pelo bullet seguinte (Smooth/Punch/Complex).
-13. `README.md` ainda diz "211 testes" (linha ~10) e "174 testes" (linha ~174); o valor atual é **220**.
+13. `README.md` ainda diz "211 testes" (linha ~10) e "174 testes" (linha ~174); o valor atual é **377**. Nem o `README.md` nem o `CLAUDE.md` documentam `validate` e `--strict` (o usuário pediu para não alterá-los na tarefa do validador).
 14. **Origem do "56 efeitos" da MG-30 (esclarecida).** O cabeçalho de `nux_mg30_effects_catalog.yaml` cita como fonte o manual `manual_nux_mg30.md` (2026-08-10) e fala em "56 efeitos nativos documentados". As 8 listas legadas `*_models` de `nux_mg30_blocks.yaml` somam exatamente 56 (EFX 16 + CMP 3 + MOD 13 + EQ 4 + DLY 8 + RVB 6 + WAH 5 + GATE 1). O catálogo atual tem só **50** entradas (EFX 14, MOD 14 e nenhuma lista de WAH). `CLAUDE.md` e `README.md` repetem o "56". O arquivo `manual_nux_mg30.md` não está no repositório; onde ele está: **não sei**.
 15. Versão do Audio Evolution inconsistente **dentro do mesmo arquivo**: `audio_evolution_effects.yaml` cita `5.0.5.0` na linha 7 (comentário sobre os screenshots reais) e traz `app_version: "5.5.7.x"` na linha 18; o `CLAUDE.md` também usa 5.5.7.x. Versão real do app: **não sei**.
-16. **Listas legadas x catálogo, sem fonte da verdade definida.** `nux_mg30_blocks.yaml` tem 8 listas `*_models` legadas (EFX, CMP, MOD, EQ, DLY, RVB, WAH, GATE; 56 entradas) que **nenhum código nem teste lê**: o mapper usa só `amp_models` desse arquivo e as chaves `cmp`/`efx`/`rvb` do `nux_mg30_effects_catalog.yaml`. As duas fontes divergem: EFX 16 × 14 (só no legado: `full_od_hp`, `horsemen_od`, `touch_wah`; só no catálogo: `st_singer`); MOD 13 × 14 (só no legado: `ce1_ce2`, `monoctave`; só no catálogo: `ce_1`, `ce_2`, `sch_1`); EQ (4 ids) e DLY (5 ids) trazem os mesmos efeitos com ids diferentes; CMP, RVB e GATE coincidem. Nos ids comuns, 13 têm o texto de `based_on` diferente; em 5 deles (por minha leitura: `crunch`, `k_comp`, `rose`, `st_chorus`, `t_scream`) o equipamento citado é outro, e nos demais a diferença é de grafia ou de detalhe. **Não há regra definida** de qual arquivo vale: o `CLAUDE.md` lista `nux_mg30_blocks.yaml` como fonte de verdade de todos os blocos, enquanto o cabeçalho do catálogo diz que ele cobre os "OUTROS blocos". Decisão pendente.
+16. **Listas legadas x catálogo, sem fonte da verdade definida.** `nux_mg30_blocks.yaml` tem 8 listas `*_models` legadas (EFX, CMP, MOD, EQ, DLY, RVB, WAH, GATE; 56 entradas) que **nenhum código nem teste lê**: o mapper usa só `amp_models` desse arquivo e as chaves `cmp`/`efx`/`rvb` do `nux_mg30_effects_catalog.yaml`. As duas fontes divergem: EFX 16 × 14 (só no legado: `full_od_hp`, `horsemen_od`, `touch_wah`; só no catálogo: `st_singer`); MOD 13 × 14 (só no legado: `ce1_ce2`, `monoctave`; só no catálogo: `ce_1`, `ce_2`, `sch_1`); EQ (4 ids) e DLY (5 ids) trazem os mesmos efeitos com ids diferentes; CMP, RVB e GATE coincidem. Nos ids comuns, 13 têm o texto de `based_on` diferente; em 5 deles (por minha leitura: `crunch`, `k_comp`, `rose`, `st_chorus`, `t_scream`) o equipamento citado é outro, e nos demais a diferença é de grafia ou de detalhe. **Não há regra definida** de qual arquivo vale: o `CLAUDE.md` lista `nux_mg30_blocks.yaml` como fonte de verdade de todos os blocos, enquanto o cabeçalho do catálogo diz que ele cobre os "OUTROS blocos". Decisão pendente nos YAMLs. **O validador adota uma regra própria desde 2026-10-20 (seção 5):** catálogo primeiro; a lista legada só vale como fallback de existência, com AVISO; chaves aceitas = knobs do catálogo mais as chaves de `<bloco>_params`.
 17. `websocket_client.py` vazio (decisão consciente, mas confunde quem lê a árvore).
 18. Warning do pytest (`httpx` obsoleto no `TestClient`); inofensivo hoje.
 
 **Operacional**
-19. `HANDOFF.md` e `STATUS.md` **já estão commitados**: `74b02eb` os adicionou e `fd698ee` acrescentou o fechamento do piloto ao `STATUS.md`. Esta reconciliação entra em um commit posterior de documentação; fora ela, nada está pendente de commit nesses dois arquivos.
+19. **Push pendente.** Os 6 commits do validador (`f4237a5`, `b6f7681`, `f56dd89`, `5f62203`, `8ee5f9e`, `b0b517f`) e o commit de documentação que os registra estavam só locais em 2026-10-20 (`main` à frente do `origin/main`); o push depende de autorização do usuário. Confira com `git status -sb`. `HANDOFF.md` e `STATUS.md` foram adicionados em `74b02eb` e `fd698ee`.
+20. **Escopo do `--strict`.** Para implementar a flag, o passo 6 alterou `match`, `package` e `run_full_package` em `cli.py`. Isso foi interpretado como parte do "registro do comando na CLI" autorizado; o usuário pode vetar antes do push (o commit é `b0b517f` e o comportamento sem a flag não muda).
 
 ---
 
@@ -446,4 +517,5 @@ Linhas sem cobertura: `cli.py` 182, 372, 376; `dynamics_analysis.py` 40, 55, 61;
 - 2026-08-19 (`4776e78`): Tank-B reconciliada contra o manual (9 preamps reais, 8 slots de IR, Pitch Shifter).
 - 2026-08-19 (`9049bdc`): Reverb/EQ/Compressor reais do Audio Evolution Mobile.
 - 2026-08-19 (`f5becbb`): correção do Compressor (Smooth/Punch/Complex) e do Reverb (estilo sugerido) contra 13 screenshots reais.
-- Após `f5becbb`: nenhuma alteração de código; análise dos PDFs do XPS-10 (sem implementação).
+- 2026-10-20 (`74b02eb`, `fd698ee`, `d0e6758`): `HANDOFF.md` e `STATUS.md`, fechamento do piloto e reconciliação (só documentação). Análise dos PDFs do XPS-10 sem implementação.
+- 2026-10-20 (`f4237a5`, `b6f7681`, `f56dd89`, `5f62203`, `8ee5f9e`, `b0b517f`; commits locais): validador de patches (`tone_matcher/validation/`), comando `validate` e flag `--strict` (seção 5).
