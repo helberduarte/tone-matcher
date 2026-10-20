@@ -7,7 +7,8 @@
 | Item | Valor |
 |---|---|
 | Gerado em | 2026-10-20 (data do sistema na sessão) |
-| Commit base | `f5becbb` (2026-08-19), `main` == `origin/main`, árvore limpa no momento da geração, exceto HANDOFF.md e STATUS.md (novos) |
+| Commit base (último commit de código) | `f5becbb` (2026-08-19) |
+| Estado do Git ao reconciliar | HEAD `fd698ee` (2026-10-20); `HANDOFF.md` e `STATUS.md` já commitados (`74b02eb`, `fd698ee`); `main` == `origin/main`; árvore limpa. Commits posteriores são só de documentação: use `git log` para ver o HEAD mais recente. |
 | Repositório local | `F:\Organização_MKT_Claude\HELBER_CLAUDE\Projetos\tone-matcher` |
 | Remoto | GitHub `helberduarte/tone-matcher` |
 | Linguagem | Python ≥ 3.11 (ambiente da sessão: 3.13.9) + frontend React/TypeScript |
@@ -53,7 +54,7 @@
 - **Baixo (Tank-B):** sem smoke test com áudio real de baixo.
 - **Guitarra:** o casamento de amp só tem **3 curvas de referência** (`jazz_clean`, `plexi_100w`, `dual_rect`), todas **estimadas**, para 35 amps no catálogo.
 - **Não estimados de propósito** (sem detector de áudio): WAH, EQ corretivo, MOD e DLY da MG-30; Delay e Chorus/Flanger do Audio Evolution; pré-delay/width/density do reverb; threshold e release absolutos do compressor.
-- **Tank-B:** os slots 3 (DavEend) e 6 (Marshall 50 Bass) **nunca são escolhidos** pela árvore de decisão. O bloco IR_CAB sempre sai com slot 1 (não há seleção de IR).
+- **Tank-B:** os slots 3 (DavEend) e 6 (Marshall 50 Bass) **nunca são escolhidos** pela árvore de decisão. O bloco IR_CAB sempre sai com slot 1 (não há seleção de IR, embora a spec do YAML exija a escolha — ver seção 10, item 5a).
 - **MG-30:** o patch gerado só contém GATE, CMP, EFX, AMP, EQ (desligado), MOD (desligado), DLY (desligado), RVB. Não gera WAH, IR nem S/R.
 - `src/mixing_engine/websocket_client.py` é um **arquivo vazio (0 bytes)**; o controle ao vivo da Ui24R está documentado, não implementado.
 
@@ -80,8 +81,8 @@
 - `.env.example`, `.gitignore` — áudio, saídas, modelos e `.sf2` nunca são versionados.
 
 ### `docs/hardware_specs/` (fonte de verdade dos equipamentos; o Python carrega estes YAMLs)
-- `nux_mg30_blocks.yaml` — MG-30: cadeia de 11 blocos, **35 amps** (10 clean/crunch, 18 high-gain/vintage, 5 baixo, 2 acústicos), IR, parâmetros. Contém uma seção `efx_models` legada que o mapper não lê.
-- `nux_mg30_effects_catalog.yaml` — catálogo de efeitos reais da MG-30 (GATE 1, CMP 3, EFX 14, EQ 4, MOD 14, DLY 8, RVB 6 = 50 entradas), com os knobs de cada efeito.
+- `nux_mg30_blocks.yaml` — MG-30: cadeia de 11 blocos, **35 amps** (10 clean/crunch, 18 high-gain/vintage, 5 baixo, 2 acústicos), IR, parâmetros. Contém também 8 listas `*_models` legadas (EFX, CMP, MOD, EQ, DLY, RVB, WAH, GATE) que nenhum código lê e que divergem do catálogo de efeitos (ver seção 10, item 16).
+- `nux_mg30_effects_catalog.yaml` — catálogo de efeitos reais da MG-30 (GATE 1, CMP 3, EFX 14, EQ 4, MOD 14, DLY 8, RVB 6 = 50 entradas; o cabeçalho do próprio arquivo fala em 56 — ver seção 10, item 14), com os knobs de cada efeito.
 - `mvave_tankb_blocks.yaml` — Tank-B: cadeia fixa de 7 blocos, **9 preamps** com nomes reais, **8 slots de IR** (5 fábrica + 3 usuário, arquivos `.wav`), modulação, compressor.
 - `audio_evolution_effects.yaml` — TB Reverb / TB EQ / TB Compressor v4 e efeitos nativos; marca o que é medido e o que é só catálogo.
 - `keyboard_engine_spec.yaml` — schema do índice SQLite de `.sf2` e regras do matching semântico.
@@ -390,29 +391,30 @@ Linhas sem cobertura: `cli.py` 182, 372, 376; `dynamics_analysis.py` 40, 55, 61;
 **Alta — afetam a confiança no resultado**
 1. **Nada validado em hardware** (seção 8). Todos os valores de patch são heurísticas; o risco é o usuário confiar em números nunca testados no aparelho.
 2. **Guitarra sempre cai em 1 de 3 amps:** só há 3 curvas (estimadas) para 35 amps. Medir/capturar curvas reais e adicionar mais amps é o maior ganho de precisão.
-3. **Teclado sem teste real:** falta a biblioteca `.sf2` e o caminho local do Google Drive (`ir_sources.yaml: local_path: null`; o acesso ao Drive pelo navegador foi bloqueado por política na sessão). O usuário precisa informar a pasta sincronizada.
+3. **Teclado sem teste real:** falta a biblioteca `.sf2` e o caminho local do Google Drive (`ir_sources.yaml: local_path: null`; o acesso ao Drive pelo navegador foi bloqueado por política na sessão). Para destravar o teclado, os `.sf2` precisam estar em `inputs/soundfonts_library/`: é o **único** caminho que o código lê (`cli.py` e `webapp_api/match_service.py`); o `ir_sources.yaml` não é lido por nenhum código.
 4. **Sem teste de integração** (`tests/integration/` vazio). Um bug real (pasta de stem manual errada) passou nos testes unitários por usar um diretório de teste simplificado.
 5. **Confiança do baixo é constante por faixa**, não medida; a do teclado mede texto, não som.
+5a. **Tank-B: conflito entre spec e código.** A regra de decisão no fim de `mvave_tankb_blocks.yaml` diz que o engine **deve escolher obrigatoriamente** um `preamp_slots[1..9]` **e** um `ir_cab_slots[1..8]`. O `mvave_tankb_mapper.py` escolhe o preamp (vem de `StyleMatch.slot`), mas **fixa o IR no slot 1** (`_FALLBACK_SLOT = 1`; comentário no código: "ainda sem lógica de seleção de IR"). Efeito: todo patch de baixo sai com o IR do slot 1, qualquer que seja o preamp. Decisão pendente: implementar a seleção de IR ou rebaixar a regra no YAML.
 
 **Média**
 6. `config.json` → `input_list` da Ui24R é **TODO** (só exemplo ilustrativo); faixa de fader `−inf…+10 dB` é estimada.
-7. Tank-B: slots 3 e 6 inalcançáveis; IR_CAB fixo no slot 1; sem seleção de IR nem uso da biblioteca externa de IRs.
+7. Tank-B: slots 3 e 6 inalcançáveis; IR_CAB fixo no slot 1 (conflito com a spec: item 5a); sem seleção de IR nem uso da biblioteca externa de IRs.
 8. Parâmetros não estimados (WAH/EQ/MOD/DLY da MG-30; Delay e Chorus/Flanger do app; pré-delay, width, density do reverb; threshold/release do compressor).
 9. Via LOCAL com guitarra/teclado usa o stem `other` (impreciso); preferir Moises. Sem GPU o Demucs é lento (neste ambiente `torch.cuda.is_available()` era `False`).
 10. **Pedido do usuário adiado até a guitarra ficar pronta (agora provavelmente liberado):** redesenhar o painel do teclado no frontend para refletir que o XPS-10 é só controlador MIDI e o Audio Evolution é o host que carrega o `.sf2`. Há screenshots reais em `IMG tonebooster/`. O manual `XPS-10_PT.pdf` pode ter o diagrama do painel, mas precisa de `poppler` ou de prints enviados pelo usuário.
 11. **Achados dos PDFs do XPS-10 ainda sem implementação** (decisão do usuário pendente): o canal MIDI é configurável/"memorizado" (a documentação do projeto sugeria canal 1); os knobs físicos continuam transmitindo CC 71/72/73/74 mesmo com Local Control desligado (poderiam controlar plugins ao vivo — recurso novo, fora do escopo atual).
 
 **Baixa — higiene de documentação (não corrigida a pedido: "não altere nenhum outro arquivo")**
-12. `CLAUDE.md` está **desatualizado** em pontos: linha ~7 e docstring de `amp_matcher.py` dizem "34 amps" (são 35); linha ~22 diz "8 auto-selecionáveis + 1 custom do usuário" e "9 slots de IR" (são 9 preamps fixos e 8 slots de IR); linhas ~179 e ~181 ainda falam do slot 9 `custom_user`; linha ~163 sobre `comp_character` Opto/VCA foi superada pelo bullet seguinte (Smooth/Punch/Complex).
+12. `CLAUDE.md` está **desatualizado** em pontos: a linha ~7 do `CLAUDE.md`, a docstring de `amp_matcher.py` (linha 1) e o cabeçalho de `nux_mg30_effects_catalog.yaml` (linha 5) ainda dizem "34 amps" (são 35; a correção do código e do YAML fica para depois, fora desta tarefa); linha ~22 diz "8 auto-selecionáveis + 1 custom do usuário" e "9 slots de IR" (são 9 preamps fixos e 8 slots de IR); linhas ~179 e ~181 ainda falam do slot 9 `custom_user`; linha ~163 sobre `comp_character` Opto/VCA foi superada pelo bullet seguinte (Smooth/Punch/Complex).
 13. `README.md` ainda diz "211 testes" (linha ~10) e "174 testes" (linha ~174); o valor atual é **220**.
-14. `CLAUDE.md` fala em "56 efeitos" da MG-30; o YAML tem **50** entradas. Origem do 56: **não sei**.
-15. Versão do Audio Evolution inconsistente (`5.5.7.x` no YAML/CLAUDE.md vs `5.0.5.0` nos screenshots).
-16. Seção `efx_models` legada em `nux_mg30_blocks.yaml` não é lida pelo mapper (o mapper só usa `amp_models` daquele arquivo).
+14. **Origem do "56 efeitos" da MG-30 (esclarecida).** O cabeçalho de `nux_mg30_effects_catalog.yaml` cita como fonte o manual `manual_nux_mg30.md` (2026-08-10) e fala em "56 efeitos nativos documentados". As 8 listas legadas `*_models` de `nux_mg30_blocks.yaml` somam exatamente 56 (EFX 16 + CMP 3 + MOD 13 + EQ 4 + DLY 8 + RVB 6 + WAH 5 + GATE 1). O catálogo atual tem só **50** entradas (EFX 14, MOD 14 e nenhuma lista de WAH). `CLAUDE.md` e `README.md` repetem o "56". O arquivo `manual_nux_mg30.md` não está no repositório; onde ele está: **não sei**.
+15. Versão do Audio Evolution inconsistente **dentro do mesmo arquivo**: `audio_evolution_effects.yaml` cita `5.0.5.0` na linha 7 (comentário sobre os screenshots reais) e traz `app_version: "5.5.7.x"` na linha 18; o `CLAUDE.md` também usa 5.5.7.x. Versão real do app: **não sei**.
+16. **Listas legadas x catálogo, sem fonte da verdade definida.** `nux_mg30_blocks.yaml` tem 8 listas `*_models` legadas (EFX, CMP, MOD, EQ, DLY, RVB, WAH, GATE; 56 entradas) que **nenhum código nem teste lê**: o mapper usa só `amp_models` desse arquivo e as chaves `cmp`/`efx`/`rvb` do `nux_mg30_effects_catalog.yaml`. As duas fontes divergem: EFX 16 × 14 (só no legado: `full_od_hp`, `horsemen_od`, `touch_wah`; só no catálogo: `st_singer`); MOD 13 × 14 (só no legado: `ce1_ce2`, `monoctave`; só no catálogo: `ce_1`, `ce_2`, `sch_1`); EQ (4 ids) e DLY (5 ids) trazem os mesmos efeitos com ids diferentes; CMP, RVB e GATE coincidem. Nos ids comuns, 13 têm o texto de `based_on` diferente; em 5 deles (por minha leitura: `crunch`, `k_comp`, `rose`, `st_chorus`, `t_scream`) o equipamento citado é outro, e nos demais a diferença é de grafia ou de detalhe. **Não há regra definida** de qual arquivo vale: o `CLAUDE.md` lista `nux_mg30_blocks.yaml` como fonte de verdade de todos os blocos, enquanto o cabeçalho do catálogo diz que ele cobre os "OUTROS blocos". Decisão pendente.
 17. `websocket_client.py` vazio (decisão consciente, mas confunde quem lê a árvore).
 18. Warning do pytest (`httpx` obsoleto no `TestClient`); inofensivo hoje.
 
 **Operacional**
-19. Os arquivos `HANDOFF.md` e `STATUS.md` foram criados **sem commit** (o fluxo de trabalho exige confirmação explícita do usuário).
+19. `HANDOFF.md` e `STATUS.md` **já estão commitados**: `74b02eb` os adicionou e `fd698ee` acrescentou o fechamento do piloto ao `STATUS.md`. Esta reconciliação entra em um commit posterior de documentação; fora ela, nada está pendente de commit nesses dois arquivos.
 
 ---
 
