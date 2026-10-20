@@ -18,7 +18,7 @@ from typing import Any
 
 from tone_matcher.models.schemas import PedalBlock, PedalPatch
 from tone_matcher.validation.models import PatchIssue, Severity
-from tone_matcher.validation.param_checks import check_param_value, range_of
+from tone_matcher.validation.param_checks import check_param_value, normalize_name, range_of
 from tone_matcher.validation.structure_rules import block_labels
 
 _AMP_BLOCK_ID = "AMP"
@@ -34,13 +34,9 @@ def _entries(section: Any) -> list[dict[str, Any]]:
     return []
 
 
-def _normalize(name: object) -> str:
-    return " ".join(str(name).split()).casefold()
-
-
 def _find_by_name(entries: list[dict[str, Any]], model: object) -> dict[str, Any] | None:
-    wanted = _normalize(model)
-    return next((entry for entry in entries if _normalize(entry.get("name", "")) == wanted), None)
+    wanted = normalize_name(model)
+    return next((e for e in entries if normalize_name(e.get("name", "")) == wanted), None)
 
 
 def _issue(path: str, rule: str, severity: Severity, message: str) -> PatchIssue:

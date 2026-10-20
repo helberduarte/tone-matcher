@@ -1,13 +1,24 @@
 import pytest
 
 from tone_matcher.validation.models import Severity
-from tone_matcher.validation.param_checks import check_param_value, range_of
+from tone_matcher.validation.param_checks import check_param_value, normalize_name, range_of
 
 LABEL = "blocks[CMP]"
 
 
 def _summary(issues):
     return [(issue.rule, issue.severity, issue.path) for issue in issues]
+
+
+# ---------- normalize_name ----------
+
+
+@pytest.mark.parametrize(
+    ("raw", "expected"),
+    [("  Plexi   100W ", "plexi 100w"), ("ST Singer", "st singer"), (42, "42")],
+)
+def test_normalize_name_ignores_case_and_extra_spaces(raw, expected):
+    assert normalize_name(raw) == expected
 
 
 # ---------- range_of ----------

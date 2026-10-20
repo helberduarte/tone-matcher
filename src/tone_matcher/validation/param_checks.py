@@ -7,6 +7,11 @@ from typing import Any, TypeGuard
 from tone_matcher.validation.models import PatchIssue, Severity
 
 
+def normalize_name(name: object) -> str:
+    """Normaliza um nome para comparação: sem espaços extras e sem diferença de maiúsculas."""
+    return " ".join(str(name).split()).casefold()
+
+
 def is_number(value: object) -> TypeGuard[int | float]:
     return isinstance(value, (int, float)) and not isinstance(value, bool)
 
