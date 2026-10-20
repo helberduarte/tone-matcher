@@ -47,6 +47,9 @@ from tone_matcher.pipeline.demucs_separator import separate_stems
 from tone_matcher.pipeline.input_router import route_input
 from tone_matcher.pipeline.youtube_downloader import download_audio
 from tone_matcher.presentation.knob_card import generate_preset_card
+from tone_matcher.validation import PatchIssue, Severity, validate_patch
+from tone_matcher.validation.device_specs import load_device_specs
+from tone_matcher.validation.parsing import parse_patch_json
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 INPUTS_DIR = PROJECT_ROOT / "inputs"
@@ -370,6 +373,46 @@ def package(
         typer.echo(f"Relatório de mixagem salvo em {report_path}")
     else:
         typer.echo("Nenhum instrumento processado com sucesso — relatório de mixagem não gerado.")
+
+
+def _print_issues(issues: list[PatchIssue]) -> None:
+    for issue in issues:
+        typer.echo(f"[{issue.severity.value.upper()}] {issue.path} ({issue.rule}): {issue.message}")
+
+    errors = sum(1 for issue in issues if issue.severity is Severity.ERROR)
+    if issues:
+        typer.echo(f"{errors} erro(s), {len(issues) - errors} aviso(s).")
+    else:
+        typer.echo("Patch válido: nenhum problema encontrado.")
+
+
+@app.command()
+def validate(
+    patch_file: Path = typer.Argument(..., help="JSON de patch, ex.: outputs/patches/guitar.json"),
+) -> None:
+    """Valida um patch JSON contra os YAMLs do equipamento (estrutura, não som).
+
+    Saída: 0 sem ERRO (avisos não falham); 1 com ERRO; 2 se não for possível validar
+    (arquivo ilegível ou equipamento desconhecido).
+    """
+    try:
+        text = patch_file.read_text(encoding="utf-8")
+    except OSError as exc:
+        typer.echo(f"[erro] Não foi possível ler {patch_file}: {exc}")
+        raise typer.Exit(code=2) from exc
+
+    patch, issues = parse_patch_json(text)
+    if patch is not None:
+        try:
+            spec, catalog = load_device_specs(patch.device, DOCS_HARDWARE_SPECS)
+        except ValueError as exc:
+            typer.echo(f"[erro] {exc}")
+            raise typer.Exit(code=2) from exc
+        issues = validate_patch(patch, spec, catalog)
+
+    _print_issues(issues)
+    if any(issue.severity is Severity.ERROR for issue in issues):
+        raise typer.Exit(code=1)
 
 
 if __name__ == "__main__":
