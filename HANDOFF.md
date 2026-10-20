@@ -8,7 +8,7 @@
 |---|---|
 | Gerado em | 2026-10-20 (data do sistema na sessão) |
 | Commit base (último commit de código) | `b0b517f` (2026-10-20): validador de patches. Antes dele, o último commit de código era `f5becbb` (2026-08-19). |
-| Estado do Git | Os 6 commits do validador (`f4237a5` a `b0b517f`) e o commit de documentação que os registra estavam **apenas locais** (`main` à frente do `origin/main`) até o push ser autorizado: confira com `git status -sb`. `HANDOFF.md` e `STATUS.md` estão commitados desde `74b02eb` e `fd698ee`. |
+| Estado do Git | O estado do Git em relação ao remoto (commits à frente ou atrás, push) não é registrado aqui: confira com `git status -sb` e `git log`. Os 6 commits do validador vão de `f4237a5` a `b0b517f`. `HANDOFF.md` e `STATUS.md` estão commitados desde `74b02eb` e `fd698ee`. |
 | Repositório local | `F:\Organização_MKT_Claude\HELBER_CLAUDE\Projetos\tone-matcher` |
 | Remoto | GitHub `helberduarte/tone-matcher` |
 | Linguagem | Python ≥ 3.11 (ambiente da sessão: 3.13.9) + frontend React/TypeScript |
@@ -484,8 +484,8 @@ Linhas sem cobertura: `cli.py` 219 e 486 (a segunda é o `app()` do `__main__`);
 18. Warning do pytest (`httpx` obsoleto no `TestClient`); inofensivo hoje.
 
 **Operacional**
-19. **Push pendente.** Os 6 commits do validador (`f4237a5`, `b6f7681`, `f56dd89`, `5f62203`, `8ee5f9e`, `b0b517f`) e o commit de documentação que os registra estavam só locais em 2026-10-20 (`main` à frente do `origin/main`); o push depende de autorização do usuário. Confira com `git status -sb`. `HANDOFF.md` e `STATUS.md` foram adicionados em `74b02eb` e `fd698ee`.
-20. **Escopo do `--strict`.** Para implementar a flag, o passo 6 alterou `match`, `package` e `run_full_package` em `cli.py`. Isso foi interpretado como parte do "registro do comando na CLI" autorizado; o usuário pode vetar antes do push (o commit é `b0b517f` e o comportamento sem a flag não muda).
+19. O estado do Git (commits à frente ou atrás, push) não é registrado neste documento; conferir com `git status -sb`.
+20. **Escopo do `--strict`.** Para implementar a flag, o passo 6 alterou `match`, `package` e `run_full_package` em `cli.py` (commit `b0b517f`); o comportamento sem a flag não muda. Isso foi interpretado como parte do "registro do comando na CLI" autorizado. Decisão do usuário em 2026-10-20: --strict mantido em match e package.
 
 ---
 
@@ -518,4 +518,4 @@ Linhas sem cobertura: `cli.py` 219 e 486 (a segunda é o `app()` do `__main__`);
 - 2026-08-19 (`9049bdc`): Reverb/EQ/Compressor reais do Audio Evolution Mobile.
 - 2026-08-19 (`f5becbb`): correção do Compressor (Smooth/Punch/Complex) e do Reverb (estilo sugerido) contra 13 screenshots reais.
 - 2026-10-20 (`74b02eb`, `fd698ee`, `d0e6758`): `HANDOFF.md` e `STATUS.md`, fechamento do piloto e reconciliação (só documentação). Análise dos PDFs do XPS-10 sem implementação.
-- 2026-10-20 (`f4237a5`, `b6f7681`, `f56dd89`, `5f62203`, `8ee5f9e`, `b0b517f`; commits locais): validador de patches (`tone_matcher/validation/`), comando `validate` e flag `--strict` (seção 5).
+- 2026-10-20 (`f4237a5`, `b6f7681`, `f56dd89`, `5f62203`, `8ee5f9e`, `b0b517f`): validador de patches (`tone_matcher/validation/`), comando `validate` e flag `--strict` (seção 5).
