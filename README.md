@@ -7,7 +7,7 @@ Workstation inteligente de timbres multi-instrumento: recebe um áudio (multitra
 - **Teclado/Synth** — Roland XPS-10 (controlador MIDI) + Audio Evolution Mobile + biblioteca local de SoundFonts `.sf2`. Indexação **semântica** (nomes de preset via `sf2utils`, sem sintetizar áudio) cruzada por similaridade de texto com tags derivadas do timbre-alvo.
 - **Mixagem** — Soundcraft Ui24R como nó central de saída: sugere fader (dB), compressão de canal e envio de aux (reverb) por instrumento, entregue como relatório Markdown. **Nunca gera/edita arquivos `.show`/`.snapshot`** da mesa (formato proprietário fechado — risco de corromper o hardware em ambiente ao vivo).
 
-> Status: Sprints 0–13 concluídos (scaffold → CLI → API read-only → API com wiring real → frontend scaffold → fluxo de análise) + orquestração "pacote completo" (`tone-matcher package`) + ficha visual de preset (knob/hora/%) + painel visual com knobs reais no frontend + seleção de efeitos reais do MG-30 (56 efeitos catalogados, CMP/RVB/EFX escolhidos por análise real). Backend: 211 testes, ~99% de cobertura, `ruff`/`mypy` limpos. Frontend: 42 testes (Vitest), `tsc`/`oxlint` limpos.
+> Status: Sprints 0–13 concluídos (scaffold → CLI → API read-only → API com wiring real → frontend scaffold → fluxo de análise) + orquestração "pacote completo" (`tone-matcher package`) + ficha visual de preset (knob/hora/%) + painel visual com knobs reais no frontend + seleção de efeitos reais do MG-30 (50 efeitos no catálogo, CMP/RVB/EFX escolhidos por análise real) + validador de patches (`tone-matcher validate`, `--strict`). Backend: 377 testes, ~99% de cobertura, `ruff`/`mypy` limpos. Frontend: 42 testes (Vitest), `tsc`/`oxlint` limpos. Estado detalhado, pendências e riscos: [`HANDOFF.md`](HANDOFF.md) e [`STATUS.md`](STATUS.md).
 
 ## Instalação
 
@@ -19,7 +19,7 @@ As dependências pesadas (`demucs`, `torch`, `librosa`) são reais e vão ser ba
 
 ## Uso
 
-O CLI tem 2 comandos: `match` (um instrumento por invocação) e `package` (pacote completo — os 3 instrumentos + relatório de mixagem numa única sessão).
+O CLI tem 3 comandos: `match` (um instrumento por invocação), `package` (pacote completo — os 3 instrumentos + relatório de mixagem numa única sessão) e `validate` (confere a estrutura de um patch já gerado).
 
 ### `match` — um instrumento por execução
 
@@ -61,6 +61,16 @@ inputs/stems_manuais/teclado/minha_faixa.wav
 ```
 
 Se houver um arquivo em uma dessas pastas, ele sempre tem prioridade sobre `--youtube`/`--input`.
+
+### `validate` e `--strict` — conferir o patch contra os YAMLs
+
+```bash
+tone-matcher validate outputs/patches/bass.json        # saída 0 = sem ERRO; 1 = há ERRO; 2 = não foi possível validar
+tone-matcher match --instrument bass --youtube "https://youtu.be/exemplo" --strict
+tone-matcher package --youtube "https://youtu.be/exemplo" --strict
+```
+
+O validador checa a **estrutura** do patch (blocos, modelos, parâmetros e faixas) contra os YAMLs de `docs/hardware_specs/`. **Não checa o som** nem prova que o patch funciona no aparelho. Cada problema sai como `ERRO` (impossível no aparelho) ou `AVISO` (possível, mas suspeito). Sem `--strict`, `match` e `package` se comportam como antes; com `--strict`, um patch com ERRO não é gravado e o comando sai com 1 (no `package`, só aquele instrumento falha). Não se aplica ao teclado. Lista de regras: seção 5 do [`HANDOFF.md`](HANDOFF.md).
 
 ### Saída
 
@@ -171,7 +181,7 @@ tests/unit/                  # testes unitários (espelham a estrutura de src/)
 
 ```bash
 pip install -e ".[dev]"
-pytest                       # 174 testes, ~98% cobertura combinada (3 pacotes + webapp_api)
+pytest                       # 377 testes, ~99% cobertura combinada (tone_matcher, keyboard_engine, mixing_engine)
 ruff check src/ tests/
 mypy src/
 
